@@ -100,5 +100,43 @@ class TestParityNormalization(unittest.TestCase):
         self.assertIn("05_location_precedence.conf", cases)
 
 
+
+class TestPythonGoldenCompare(unittest.TestCase):
+    """Python-only golden mode: guards the oracle against drift. Not C++ parity."""
+
+    RUNNER = str(Path(__file__).resolve().parent / "parity" / "run_parity.py")
+
+    def _run(self, *args):
+        import subprocess
+        return subprocess.run([sys.executable, self.RUNNER, *args],
+                              capture_output=True, text=True, timeout=120)
+
+    def test_checked_in_goldens_match_python_output(self):
+        goldens = Path(self.RUNNER).parent / "expected"
+        if not any(goldens.glob("*.json")):
+            self.skipTest("no goldens captured yet")
+        result = self._run("--compare-python-goldens")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("not Python/C++ parity", result.stdout)
+
+    def test_modes_are_mutually_exclusive(self):
+        result = self._run("--capture-python-goldens", "--compare-python-goldens")
+        self.assertEqual(result.returncode, 2)
+
+    def test_missing_golden_fails_closed(self):
+        import shutil
+        goldens = Path(self.RUNNER).parent / "expected"
+        golden = goldens / "minimal-host.json"
+        if not golden.is_file():
+            self.skipTest("no golden to hide")
+        backup = golden.with_suffix(".bak")
+        shutil.move(golden, backup)
+        try:
+            result = self._run("--compare-python-goldens", "minimal-host")
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("golden missing", result.stdout)
+        finally:
+            shutil.move(backup, golden)
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
