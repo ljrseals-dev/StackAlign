@@ -39,6 +39,7 @@ v2 fixes over v1:
 import argparse, fnmatch, glob, hashlib, json, os, re, shutil, subprocess, sys, time
 from dataclasses import dataclass, asdict
 from typing import Dict, List, Optional
+from profile_checks import run_profile_checks
 
 SEV_ORDER = {"critical": 0, "high": 1, "medium": 2, "low": 3}
 VERDICT_RANK = {"Aligned": 0, "Conditionally Aligned": 1, "Misaligned": 2}
@@ -734,6 +735,8 @@ def main():
     ap.add_argument("--vsftpd-conf", default="/etc/vsftpd.conf")
     ap.add_argument("--out", default="stackalign-evidence")
     ap.add_argument("--json", action="store_true", help="print JSON instead of text")
+    ap.add_argument("--profile", choices=("baseline", "lemp", "llm"), default="baseline",
+                    help="optional Python-only LEMP or LLM inference host profile")
     ap.add_argument("--assert-baseline", metavar="PATH",
                     help="fail (exit 3) if verdict regresses vs a signed report.json")
     a = ap.parse_args()
@@ -749,6 +752,7 @@ def main():
     check_firewall(R, E, jails, v)
     check_filesystem(R, E, a.web_root, a.ftp_root, nginx_facts)
     check_observability(R, E)
+    run_profile_checks(R, E, a.profile, a.web_root)
 
     R.findings.sort(key=lambda f: SEV_ORDER[f.severity])
     with open(os.path.join(a.out, "manifest.json"), "w") as f:
