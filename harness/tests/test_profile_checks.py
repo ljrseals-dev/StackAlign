@@ -68,6 +68,24 @@ class TestLempProfile(unittest.TestCase):
         self.assertTrue(any("/etc/php.ini" in x[1] for x in self.report.insufficient))
         self.assertTrue(any("nginx -T" in x[1] for x in self.report.insufficient))
 
+
+    def test_socket_mode_mismatch_is_high(self):
+        self.files["/etc/php-fpm.d/www.conf"] = self.files["/etc/php-fpm.d/www.conf"].replace("0660", "0666")
+        run_profile_checks(self.report, self.evidence, "lemp", read_fn=self.read_file, sh_fn=self.command)
+        self.assertTrue(any(x[3] == "php-fpm-listen.mode" and x[2] == "high"
+                            for x in self.report.findings))
+
+    def test_php_display_errors_enabled_is_high(self):
+        self.files["/etc/php.ini"] = self.files["/etc/php.ini"].replace("display_errors = Off", "display_errors = On")
+        run_profile_checks(self.report, self.evidence, "lemp", read_fn=self.read_file, sh_fn=self.command)
+        self.assertTrue(any(x[3] == "php-display_errors" and x[2] == "high"
+                            for x in self.report.findings))
+
+    def test_local_infile_enabled_is_a_finding(self):
+        self.files["/etc/my.cnf"] = "[mysqld]\nbind-address=127.0.0.1\nlocal_infile=1\n"
+        run_profile_checks(self.report, self.evidence, "lemp", read_fn=self.read_file, sh_fn=self.command)
+        self.assertTrue(any(x[3] == "mariadb-local-infile" for x in self.report.findings))
+
     def test_public_database_bind_is_finding(self):
         self.files["/etc/my.cnf"] = "[mysqld]\nbind-address=0.0.0.0\nlocal_infile=0\n"
         run_profile_checks(self.report, self.evidence, "lemp", read_fn=self.read_file, sh_fn=self.command)
@@ -110,6 +128,30 @@ ProtectHome=true
         self.assertFalse(any(x[2] == "critical" for x in self.report.findings))
         self.assertTrue(any("GPU/driver runtime" in x[1] for x in self.report.insufficient))
         self.assertTrue(any("loopback" in x for x in self.report.passed))
+
+
+    def test_missing_service_and_firewall_evidence_are_gaps(self):
+        run_profile_checks(self.report, self.evidence, "llm", read_fn=lambda _p: None, sh_fn=lambda _a: None)
+        self.assertTrue(any(x[0] == "llm-systemd" for x in self.report.insufficient))
+        self.assertTrue(any(x[0] == "llm-firewall" for x in self.report.insufficient))
+
+    def test_unit_without_hardening_is_a_finding(self):
+        self.files["/etc/systemd/system/ollama.service"] = '[Service]\nEnvironment="OLLAMA_HOST=127.0.0.1:11434"\nEnvironment="OLLAMA_MODELS=/var/lib/ollama/models"\n'
+        run_profile_checks(self.report, self.evidence, "llm", read_fn=self.read_file, sh_fn=self.command)
+        self.assertTrue(any(x[3] == "systemd-hardening" and x[2] == "medium"
+                            for x in self.report.findings))
+
+    def test_model_storage_under_web_root_is_a_finding(self):
+        self.files["/etc/systemd/system/ollama.service"] = self.files["/etc/systemd/system/ollama.service"].replace("/var/lib/ollama/models", "/var/www/models")
+        run_profile_checks(self.report, self.evidence, "llm", read_fn=self.read_file, sh_fn=self.command)
+        self.assertTrue(any(x[3] == "model-data-under-web-root" and x[2] == "high"
+                            for x in self.report.findings))
+
+    def test_proxy_without_authentication_is_a_finding(self):
+        self.nginx = "server { location /api/ { proxy_pass http://127.0.0.1:11434; } }"
+        run_profile_checks(self.report, self.evidence, "llm", read_fn=self.read_file, sh_fn=self.command)
+        self.assertTrue(any(x[3] == "inference-proxy-auth" and x[2] == "high"
+                            for x in self.report.findings))
 
     def test_public_model_api_allow_rule_is_critical(self):
         self.ufw += "11434/tcp ALLOW IN Anywhere\n"
