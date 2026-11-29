@@ -752,7 +752,7 @@ def main():
     check_firewall(R, E, jails, v)
     check_filesystem(R, E, a.web_root, a.ftp_root, nginx_facts)
     check_observability(R, E)
-    run_profile_checks(R, E, a.profile, a.web_root)
+    run_profile_checks(R, E, a.profile, a.web_root, read, sh)
 
     R.findings.sort(key=lambda f: SEV_ORDER[f.severity])
     with open(os.path.join(a.out, "manifest.json"), "w") as f:

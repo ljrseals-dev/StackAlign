@@ -10,7 +10,6 @@ from __future__ import annotations
 import re
 from typing import Optional
 
-from stackalign_audit import read, sh
 
 
 def _directive(text: str, key: str) -> Optional[str]:
@@ -22,8 +21,8 @@ def _directive(text: str, key: str) -> Optional[str]:
     return None
 
 
-def _nginx_dump(report, evidence):
-    output = sh(["nginx", "-T"])
+def _nginx_dump(report, evidence, sh_fn):
+    output = sh_fn(["nginx", "-T"])
     if output is None or not output.strip():
         report.need("profile-nginx", "nginx -T configuration evidence is unavailable",
                     "run nginx -T with authorized read-only privileges and retain stderr/stdout")
@@ -36,8 +35,8 @@ def _nginx_dump(report, evidence):
     return output
 
 
-def _lemp(report, evidence):
-    nginx = _nginx_dump(report, evidence)
+def _lemp(report, evidence, read_fn, sh_fn):
+    nginx = _nginx_dump(report, evidence, sh_fn)
     if nginx is not None:
         tls = re.findall(r"(?im)^\s*ssl_protocols\s+([^;]+);", nginx)
         if not tls:
@@ -72,8 +71,8 @@ def _lemp(report, evidence):
                        "define an appropriate limit_req_zone and apply limit_req to intended routes",
                        "review effective Nginx configuration; no traffic test is performed")
 
-    php_ini = read("/etc/php.ini")
-    php_pool = read("/etc/php-fpm.d/www.conf")
+    php_ini = read_fn("/etc/php.ini")
+    php_pool = read_fn("/etc/php-fpm.d/www.conf")
     if php_ini is None:
         report.need("lemp-php", "/etc/php.ini is unreadable or absent",
                     "inspect PHP configuration file permissions and path")
@@ -116,7 +115,7 @@ def _lemp(report, evidence):
     db_paths = ("/etc/my.cnf", "/etc/my.cnf.d/server.cnf", "/etc/my.cnf.d/stackalign.cnf")
     db_parts = []
     for path in db_paths:
-        content = read(path)
+        content = read_fn(path)
         if content is not None:
             evidence.add("lemp-db-" + path.rsplit("/", 1)[-1], content, path)
             db_parts.append(content)
@@ -149,7 +148,7 @@ def _lemp(report, evidence):
                 "perform a separately authorized read-only account inventory; do not infer account absence from my.cnf")
 
 
-def _llm(report, evidence, web_root):
+def _llm(report, evidence, web_root, read_fn, sh_fn):
     unit_paths = (
         "/etc/systemd/system/ollama.service",
         "/usr/lib/systemd/system/ollama.service",
@@ -159,7 +158,7 @@ def _llm(report, evidence, web_root):
     unit = None
     unit_path = None
     for path in unit_paths:
-        candidate = read(path)
+        candidate = read_fn(path)
         if candidate is not None:
             unit, unit_path = candidate, path
             break
@@ -211,7 +210,7 @@ def _llm(report, evidence, web_root):
                 else:
                     report.ok("LLM model/data path is configured outside the common web root")
 
-    nginx = _nginx_dump(report, evidence)
+    nginx = _nginx_dump(report, evidence, sh_fn)
     if nginx is not None:
         if "proxy_pass" not in nginx:
             report.need("llm-proxy", "Nginx reverse-proxy upstream for the inference service is not evidenced",
@@ -224,7 +223,7 @@ def _llm(report, evidence, web_root):
         else:
             report.ok("Nginx configuration contains a server-side authentication directive")
 
-    ufw = sh(["ufw", "status", "numbered"])
+    ufw = sh_fn(["ufw", "status", "numbered"])
     if ufw is None or not ufw.strip():
         report.need("llm-firewall", "UFW status evidence is unavailable",
                     "inspect firewall policy using the host's supported read-only firewall interface")
@@ -246,7 +245,7 @@ def _llm(report, evidence, web_root):
     logrotate = None
     logrotate_path = None
     for path in ("/etc/logrotate.d/ollama", "/etc/logrotate.d/vllm", "/etc/logrotate.d/llama-server"):
-        candidate = read(path)
+        candidate = read_fn(path)
         if candidate is not None:
             logrotate, logrotate_path = candidate, path
             break
@@ -265,10 +264,10 @@ def _llm(report, evidence, web_root):
                 "perform a separate approved inventory of driver packages and device configuration; no hardware probe is run")
 
 
-def run_profile_checks(report, evidence, profile: str, web_root: str = "/var/www/ljrseals-dev"):
+def run_profile_checks(report, evidence, profile: str, web_root: str = "/var/www/ljrseals-dev", read_fn=None, sh_fn=None):
     if profile == "lemp":
-        _lemp(report, evidence)
+        _lemp(report, evidence, read_fn, sh_fn)
     elif profile == "llm":
-        _llm(report, evidence, web_root)
+        _llm(report, evidence, web_root, read_fn, sh_fn)
     elif profile != "baseline":
         raise ValueError("unknown audit profile: " + profile)
