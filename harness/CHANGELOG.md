@@ -1,3 +1,10 @@
+## Unreleased
+- Integrated the read-only harness as an isolated StackAlign module.
+- Added Python-only LEMP and LLM inference profile fixtures; C++ modules remain unchanged.
+- Added Python golden comparison as a separate oracle-drift guard.
+- Added the no-shell, timeout-enforced C++ argv helper and utility regression tests.
+- C++ remains experimental; caller allowlists and fixture comparison remain open.
+
 # Changelog
 
 ## 2026-11-28 — pin v2 + add logpath tests (no C++ port)

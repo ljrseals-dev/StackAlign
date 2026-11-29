@@ -44,3 +44,10 @@ No runner may modify host firewall/service state. The C++ shell helper currently
 - C++ check modules: vsftpd config checks and Fail2Ban required-jail discovery are partial; four modules remain stubs; parity comparison is expected to fail. CMake build not yet run on this revision.
 - Nginx edge corpus: written; not yet consumed by a parser test.
 - No live-host audit, dynamic test, or Layer 8/10 claim is made.
+
+## LEMP and LLM profiles
+
+The `lemp-profile` and `llm-inference-profile` fixtures are Python-only.
+Their manifests set `cpp_parity: false`; do not port these checks into C++ in
+this integration. See [the profile fixture guide](../../docs/LEMP-LLM-PROFILES.md)
+for required evidence, missing-evidence behavior, golden review, and run commands.

@@ -119,3 +119,16 @@ Section A of the Re-Audit Sheet with actual artifact references.
 
 Provided as-is for operational use on systems you own or are authorized to audit.
 No warranty. Do not run against systems you do not administer.
+
+## LEMP and LLM profiles
+
+The optional Python-only profiles add configuration-file checks without changing
+the C++ check modules. Run them with:
+
+```sh
+python3 scripts/stackalign_audit.py --profile lemp --out evidence-lemp
+python3 scripts/stackalign_audit.py --profile llm --out evidence-llm
+```
+
+Fixture layout, capture/review commands, and the explicit evidence boundaries
+are documented in [docs/LEMP-LLM-PROFILES.md](docs/LEMP-LLM-PROFILES.md).
