@@ -42,7 +42,7 @@ def _lemp(report, evidence, read_fn, sh_fn):
         if not tls:
             report.need("lemp-nginx", "ssl_protocols directive not evidenced",
                         "inspect the effective Nginx TLS server configuration")
-        elif re.search(r"\bTLSv?1(?:\.0|\.1)?\b", " ".join(tls), re.I):
+        elif re.search(r"\bTLSv?1\.(?:0|1)\b", " ".join(tls), re.I):
             report.add("lemp-nginx", "misalignment", "high", "nginx-legacy-tls",
                        "profile-nginx-T.txt", "TLS 1.0 or TLS 1.1 is enabled in effective configuration",
                        "restrict TLS to TLS 1.2 and TLS 1.3", "review nginx -T after a separately approved change")
@@ -65,7 +65,7 @@ def _lemp(report, evidence, read_fn, sh_fn):
         if not re.search(r"(?im)^\s*location\s+(?:~\s*)?[^{}]*\{\s*(?:[^{}]|\{[^{}]*\})*?fastcgi_pass\s+", nginx):
             report.need("lemp-nginx", "PHP-FPM FastCGI route not established by effective Nginx evidence",
                         "inspect the effective PHP location and upstream socket")
-        if "limit_req_zone" not in nginx or not re.search(r"(?im)^\s*limit_req\s+", nginx):
+        if "limit_req_zone" not in nginx or not re.search(r"(?im)\blimit_req\s+", nginx):
             report.add("lemp-nginx", "misalignment", "medium", "nginx-rate-limits",
                        "profile-nginx-T.txt", "both a rate-limit zone and an applied limit are not evidenced",
                        "define an appropriate limit_req_zone and apply limit_req to intended routes",
