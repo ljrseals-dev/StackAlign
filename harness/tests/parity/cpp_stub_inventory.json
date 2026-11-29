@@ -1,0 +1,49 @@
+{
+  "status": "PARTIAL_NOT_PARITY",
+  "promotion_blocker": true,
+  "modules": [
+    {
+      "file": "src/checks_nginx.cpp",
+      "function": "check_nginx",
+      "layer": "nginx",
+      "status": "stub",
+      "reason": "effective nginx parsing and Layer 2/3 checks not ported"
+    },
+    {
+      "file": "src/checks_vsftpd.cpp",
+      "function": "check_vsftpd",
+      "layer": "vsftpd",
+      "status": "partial",
+      "reason": "vsftpd configuration checks ported; Fail2Ban jail/logpath correlation remains an explicit evidence gap"
+    },
+    {
+      "file": "src/checks_fail2ban.cpp",
+      "function": "check_fail2ban",
+      "layer": "fail2ban",
+      "status": "partial",
+      "reason": "required running-jail discovery and per-required-jail setting evidence ported; nginx correlation and action/backend enforcement gaps remain"
+    },
+    {
+      "file": "src/checks_firewall.cpp",
+      "function": "check_firewall",
+      "layer": "firewall",
+      "status": "stub",
+      "reason": "UFW/iptables/nftables policy and ordering checks not ported"
+    },
+    {
+      "file": "src/checks_filesystem.cpp",
+      "function": "check_filesystem",
+      "layer": "filesystem",
+      "status": "stub",
+      "reason": "canonical path overlap, symlink and sensitive-file checks not ported"
+    },
+    {
+      "file": "src/checks_observability.cpp",
+      "function": "check_observability",
+      "layer": "observability",
+      "status": "stub",
+      "reason": "log retention, rotation and alert evidence checks not ported"
+    }
+  ],
+  "note": "Partial implementation is not parity evidence. Promotion remains blocked until all modules and shared fixtures are complete."
+}

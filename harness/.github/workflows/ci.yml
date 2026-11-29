@@ -1,0 +1,30 @@
+name: StackAlign Harness CI
+
+on:
+  push:
+    branches: [main, "finish/**", "docs/**"]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  python-contract-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run auditor and wrapper regression tests
+        run: python -m unittest discover -s tests -p "test_*.py" -v
+
+  cpp-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure C++17 auditor
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - name: Build C++ target
+        run: cmake --build build --parallel 2
