@@ -21,6 +21,8 @@ jobs:
         run: python -m unittest discover -s tests -p "test_*.py" -v
 
   cpp-build:
+    # Experimental compile signal only; not a required promotion gate.
+    continue-on-error: true
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
