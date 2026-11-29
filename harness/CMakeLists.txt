@@ -9,6 +9,4 @@ add_executable(stackalign-harness
   src/checks_fail2ban.cpp src/checks_firewall.cpp src/checks_filesystem.cpp
   src/checks_observability.cpp)
 target_include_directories(stackalign-harness PRIVATE src)
-find_package(OpenSSL REQUIRED)
-target_link_libraries(stackalign-harness PRIVATE OpenSSL::Crypto)
 target_compile_options(stackalign-harness PRIVATE -Wall -Wextra -Wpedantic)
