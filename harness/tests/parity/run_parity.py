@@ -125,9 +125,13 @@ def default_command(kind: str, fixture: Path, out: Path) -> list[str]:
         "--ftp-root", str(fixture / "ftp-root"),
     ]
     if kind == "python":
+        manifest = load_json(fixture / "case.json")
+        profile = manifest.get("profile", "baseline")
+        profile_args = ["--profile", profile] if profile != "baseline" else []
         return [
             sys.executable, str(ROOT / "scripts" / "stackalign_audit.py"),
-            *common, "--vsftpd-conf", str(fixture / "vsftpd.conf"), "--json",
+            *common, "--vsftpd-conf", str(fixture / "vsftpd.conf"),
+            *profile_args, "--json",
         ]
     return [
         str(ROOT / "build" / "stackalign-harness"),
@@ -206,13 +210,17 @@ def main() -> int:
     parser.add_argument("fixtures", nargs="*", help="fixture directory names; default: all")
     parser.add_argument("--capture-python-goldens", action="store_true",
                         help="run Python only and write normalized golden reports")
+    parser.add_argument("--compare-python-goldens", action="store_true",
+                        help="run Python only and compare normalized reports with checked-in goldens")
     parser.add_argument("--python-command", help="JSON array or shell-like argv template")
     parser.add_argument("--cpp-command", help="JSON array or shell-like argv template")
     parser.add_argument("--timeout", type=int, default=45)
     args = parser.parse_args()
     if args.timeout < 1:
         parser.error("--timeout must be positive")
-    if not args.capture_python_goldens and not args.cpp_command and not (ROOT / "build" / "stackalign-harness").is_file():
+    if args.capture_python_goldens and args.compare_python_goldens:
+        parser.error("--capture-python-goldens and --compare-python-goldens are mutually exclusive")
+    if not args.capture_python_goldens and not args.compare_python_goldens and not args.cpp_command and not (ROOT / "build" / "stackalign-harness").is_file():
         parser.error("C++ binary missing; build it or use --capture-python-goldens")
 
     def parse_template(value: str | None) -> list[str] | None:
@@ -232,6 +240,9 @@ def main() -> int:
     for fixture in discover_fixtures(args.fixtures):
         manifest = load_json(fixture / "case.json")
         verify_hashes(fixture, manifest)
+        if not args.capture_python_goldens and not args.compare_python_goldens and not manifest.get("cpp_parity", True):
+            print(f"SKIP {fixture.name}: Python-only profile; no C++ implementation is claimed")
+            continue
         with tempfile.TemporaryDirectory(prefix=f"stackalign-{fixture.name}-") as td:
             base = Path(td)
             py_report, py_code = run_backend(
@@ -245,6 +256,19 @@ def main() -> int:
                     "normalized": py_report,
                 }, indent=2, sort_keys=True) + "\n", encoding="utf-8")
                 print(f"CAPTURED {fixture.name}: {golden.relative_to(ROOT)}")
+                continue
+            if args.compare_python_goldens:
+                golden = GOLDENS / f"{fixture.name}.json"
+                if not golden.is_file():
+                    failures += 1
+                    print(f"FAIL {fixture.name}: golden missing: {golden.relative_to(ROOT)}")
+                    continue
+                expected = load_json(golden)
+                if expected.get("fixture") != fixture.name or expected.get("python_exit_code") != py_code or expected.get("normalized") != py_report:
+                    failures += 1
+                    print(f"FAIL {fixture.name}: Python report differs from checked-in golden")
+                else:
+                    print(f"PASS {fixture.name} (Python vs golden)")
                 continue
             cpp_report, cpp_code = run_backend(
                 "cpp", fixture, base / "cpp", cpp_template, args.timeout, manifest)
@@ -265,6 +289,9 @@ def main() -> int:
     if args.capture_python_goldens:
         print("Python goldens captured. This is not Python/C++ parity.")
         return 0
+    if args.compare_python_goldens:
+        print(f"Python golden comparison: {failures} failed fixture(s). This is not Python/C++ parity.")
+        return 1 if failures else 0
     print(f"Parity result: {failures} failed fixture(s)")
     return 1 if failures else 0
 
