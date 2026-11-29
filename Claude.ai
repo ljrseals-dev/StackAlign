@@ -1,0 +1,9 @@
+# See what's open
+gh pr list --repo ljrseals-dev/StackAlign --state open
+
+# Merge every open PR into main (oldest first)
+for n in $(gh pr list --repo ljrseals-dev/StackAlign --state open \
+  --json number --jq 'sort_by(.number)[].number'); do
+  gh pr merge $n --repo ljrseals-dev/StackAlign --squash --delete-branch \
+    || echo "PR #$n needs manual attention"
+done
