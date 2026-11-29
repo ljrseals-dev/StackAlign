@@ -1,0 +1,16 @@
+{
+  "id": "lemp-profile",
+  "profile": "lemp",
+  "cpp_parity": false,
+  "description": "Synthetic LEMP configuration evidence. No live host or database account state is represented.",
+  "sha256": {},
+  "commands": {
+    "nginx": "nginx: configuration file /etc/nginx/nginx.conf test is successful\n# configuration file /etc/nginx/nginx.conf:\nhttp {\n  limit_req_zone $binary_remote_addr zone=app:10m rate=10r/s;\n  server {\n    listen 443 ssl;\n    server_name lemp.fixture.invalid;\n    ssl_protocols TLSv1.2 TLSv1.3;\n    add_header Strict-Transport-Security \"max-age=31536000\" always;\n    add_header X-Content-Type-Options nosniff always;\n    add_header X-Frame-Options DENY always;\n    add_header Referrer-Policy strict-origin-when-cross-origin always;\n    location / { try_files $uri $uri/ =404; }\n    location ~ \\.php$ { try_files $uri =404; fastcgi_pass unix:/run/php-fpm/www.sock; }\n    location /api/ { limit_req zone=app burst=20 nodelay; }\n  }\n}\n",
+    "ufw": "Status: active\nDefault: deny (incoming), allow (outgoing), disabled (routed)\n",
+    "iptables": "-P INPUT DROP\n",
+    "ip6tables": "-P INPUT DROP\n",
+    "nft": "",
+    "fail2ban-client": "Status\n|- Number of jail: 0\n`- Jail list:\n",
+    "fail2ban-regex": "No tests were run.\n"
+  }
+}
