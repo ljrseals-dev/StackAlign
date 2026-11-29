@@ -3,7 +3,9 @@
 **Status: foundation only — not auditor parity.**
 
 The Python implementation in `scripts/stackalign_audit.py` remains the canonical
-Layers 1–7 auditor. The C++17 target has not been rebuilt on this branch. The
+Layers 1–7 auditor. The C++17 target compiled on the StackAlign integration branch
+in GitHub Actions run `46213790125` at commit
+`93a8a4d6275c303ccce012436604f49910e7aedf`; this proves compilation only. The
 vsftpd and Fail2Ban translation units now have partial ports; four host-check
 translation units remain explicit insufficient-evidence stubs:
 
@@ -72,12 +74,19 @@ static auditor. Layer 9 provenance remains partial. A successful CMake build
 proves compilation only, not report parity, read-only behavior, host safety,
 runtime enforcement, or suitability for production use.
 
-**Validation record for the uploaded harness snapshot (local sandbox, not CI):**
-- Python suite: 86 tests OK locally.
-- Python golden comparison: `minimal-host` passes locally.
-- C++ utility test source and `run_argv` implementation are present in the
-  uploaded snapshot; they have not yet been validated on this integration branch.
-- Python vs C++ on `minimal-host`: **FAIL** (findings and insufficient_evidence
-  differ), as expected while four modules are stubs. Recorded, not hidden.
-- No CI run IDs exist for this integration branch yet. No live-host audit has
-  been performed.
+**Validation record for StackAlign integration branch (GitHub Actions):**
+- Python suite: **92 tests OK** at commit `93a8a4d6275c303ccce012436604f49910e7aedf`, run `46213790125`.
+- Python-only golden comparison: **PASS** at the same commit/run. This includes
+  `minimal-host`, `lemp-profile`, and `llm-inference-profile`; it is an oracle
+  drift guard, not a Python/C++ comparison.
+- C++ utility regression tests (SHA-256 vectors, no-shell argv execution, timeout)
+  passed as part of the Python suite.
+- CMake C++17 build: **PASS** at the same commit/run. The build still reports an
+  existing misleading-indentation warning in `src/baseline.cpp`; the child stdio
+  redirection in `src/util.cpp` checks its `freopen` results.
+- The uploaded harness snapshot's recorded Python-vs-C++ `minimal-host` result is
+  **FAIL** (findings and evidence gaps differ). The integration CI does not hide
+  or reinterpret that result and does not run C++ comparison on the Python-only
+  LEMP/LLM fixtures.
+- No live-host audit has been performed. No Layer 8 dynamic test or Layer 10
+  authority decision has been made. Layer 9 provenance remains partial.
