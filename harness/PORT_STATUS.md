@@ -4,8 +4,8 @@
 
 The Python implementation in `scripts/stackalign_audit.py` remains the canonical
 Layers 1–7 auditor. The C++17 target compiled on the StackAlign integration branch
-in GitHub Actions run `46213790125` at commit
-`93a8a4d6275c303ccce012436604f49910e7aedf`; this proves compilation only. The
+in GitHub Actions run `46214003083` at commit
+`56c16e001ebfa7ae7be0f9cf50cfb086d024eef5`; this proves compilation only. The
 vsftpd and Fail2Ban translation units now have partial ports; four host-check
 translation units remain explicit insufficient-evidence stubs:
 
@@ -75,7 +75,7 @@ proves compilation only, not report parity, read-only behavior, host safety,
 runtime enforcement, or suitability for production use.
 
 **Validation record for StackAlign integration branch (GitHub Actions):**
-- Python suite: **92 tests OK** at commit `93a8a4d6275c303ccce012436604f49910e7aedf`, run `46213790125`.
+- Python suite: **99 tests OK** at commit `56c16e001ebfa7ae7be0f9cf50cfb086d024eef5`, run `46214003083`.
 - Python-only golden comparison: **PASS** at the same commit/run. This includes
   `minimal-host`, `lemp-profile`, and `llm-inference-profile`; it is an oracle
   drift guard, not a Python/C++ comparison.
