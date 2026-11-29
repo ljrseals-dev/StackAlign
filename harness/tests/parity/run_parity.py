@@ -26,6 +26,21 @@ ROOT = Path(__file__).resolve().parents[2]
 PARITY = Path(__file__).resolve().parent
 FIXTURES = PARITY / "fixtures"
 GOLDENS = PARITY / "expected"
+
+def fixture_system_path(path: str) -> str:
+    """Map fixed /etc and /var paths into the active fixture root."""
+    root = os.environ.get("STACKALIGN_FIXTURE_ROOTFS")
+    if not root or not os.path.isabs(path):
+        return path
+    normalized = os.path.normpath(path)
+    if normalized in ("/etc", "/var") or normalized.startswith(("/etc/", "/var/")):
+        return os.path.join(root, normalized.lstrip("/"))
+    return path
+
+
+def fixture_exists(path: str) -> bool:
+    return os.path.exists(fixture_system_path(path))
+
 SEVERITIES = {"critical", "high", "medium", "low"}
 
 
