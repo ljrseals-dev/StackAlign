@@ -1,0 +1,127 @@
+{
+  "fixture": "lemp-profile",
+  "python_exit_code": 1,
+  "normalized": {
+    "findings": [
+      {
+        "key": "jail [nginx-http-auth]",
+        "layer": "fail2ban",
+        "severity": "medium",
+        "type": "misalignment"
+      },
+      {
+        "key": "jail [nginx-limit-req]",
+        "layer": "fail2ban",
+        "severity": "medium",
+        "type": "misalignment"
+      },
+      {
+        "key": "jail [sshd]",
+        "layer": "fail2ban",
+        "severity": "high",
+        "type": "misalignment"
+      },
+      {
+        "key": "jail [vsftpd]",
+        "layer": "fail2ban",
+        "severity": "high",
+        "type": "misalignment"
+      },
+      {
+        "key": "error_page 401/403",
+        "layer": "nginx-routing",
+        "severity": "low",
+        "type": "contract_breach"
+      },
+      {
+        "key": "location /ftp/",
+        "layer": "nginx-routing",
+        "severity": "high",
+        "type": "misalignment"
+      },
+      {
+        "key": "location /pdf/ auth_basic",
+        "layer": "nginx-routing",
+        "severity": "high",
+        "type": "misalignment"
+      },
+      {
+        "key": "location = /warning.html internal",
+        "layer": "nginx-routing",
+        "severity": "low",
+        "type": "contract_breach"
+      },
+      {
+        "key": "return 301 https://",
+        "layer": "nginx-tls",
+        "severity": "medium",
+        "type": "misalignment"
+      },
+      {
+        "key": "/etc/logrotate.d/fail2ban",
+        "layer": "observability",
+        "severity": "medium",
+        "type": "observability_gap"
+      },
+      {
+        "key": "/etc/logrotate.d/nginx",
+        "layer": "observability",
+        "severity": "medium",
+        "type": "observability_gap"
+      },
+      {
+        "key": "/etc/logrotate.d/vsftpd",
+        "layer": "observability",
+        "severity": "medium",
+        "type": "observability_gap"
+      },
+      {
+        "key": "chroot_local_user",
+        "layer": "vsftpd",
+        "severity": "high",
+        "type": "misalignment"
+      },
+      {
+        "key": "rsa_cert_file",
+        "layer": "vsftpd",
+        "severity": "medium",
+        "type": "unvalidated_assumption"
+      },
+      {
+        "key": "ssl_tlsv1",
+        "layer": "vsftpd",
+        "severity": "medium",
+        "type": "misalignment"
+      },
+      {
+        "key": "pasv range 40000:40100",
+        "layer": "vsftpd->edge-firewall",
+        "severity": "high",
+        "type": "contract_breach"
+      }
+    ],
+    "insufficient_evidence": [
+      {
+        "layer": "fail2ban",
+        "missing": "vsftpd jail not found in `fail2ban-client status`"
+      },
+      {
+        "layer": "lemp-mariadb",
+        "missing": "anonymous database-account inventory is not provable from configuration files"
+      },
+      {
+        "layer": "nginx-routing",
+        "missing": "auth_basic_user_file /etc/nginx/.htpasswd-pdf does not exist"
+      },
+      {
+        "layer": "observability",
+        "missing": "no alert path found in fail2ban actions; alerting is not provable from files (jail.conf included in read set)"
+      },
+      {
+        "layer": "vsftpd->NAT",
+        "missing": "pasv_address unknown; cannot tell whether NAT/port-forwards match"
+      }
+    ],
+    "verdict": "Conditionally Aligned"
+  }
+}
