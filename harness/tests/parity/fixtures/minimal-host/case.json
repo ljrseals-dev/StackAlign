@@ -1,0 +1,14 @@
+{
+  "id": "minimal-host",
+  "description": "Hermetic empty/minimal host snapshot used to exercise evidence-gap and golden-capture plumbing; not a passing host fixture.",
+  "sha256": {},
+  "commands": {
+    "nginx": "nginx: configuration file /etc/nginx/nginx.conf test is successful\n# configuration file /etc/nginx/nginx.conf:\nhttp { server { listen 443 ssl; server_name fixture.invalid; ssl_protocols TLSv1.2 TLSv1.3; location /ftp/ { deny all; } } }\n",
+    "ufw": "Status: active\nLogging: on (low)\nDefault: deny (incoming), allow (outgoing), disabled (routed)\n",
+    "iptables": "-P INPUT DROP\n",
+    "ip6tables": "-P INPUT DROP\n",
+    "nft": "",
+    "fail2ban-client": "Status\n|- Number of jail: 0\n`- Jail list:\n",
+    "fail2ban-regex": "No tests were run.\n"
+  }
+}

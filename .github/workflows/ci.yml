@@ -52,3 +52,38 @@ jobs:
         run: |
           chown -R nobody:nobody "$GITHUB_WORKSPACE"
           su -s /bin/bash nobody -c "cd '$GITHUB_WORKSPACE' && make test"
+
+  audit-harness-python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Harness Python contract tests
+        working-directory: harness
+        run: python3 -m unittest discover -s tests -p 'test_*.py' -v
+
+  audit-harness-goldens:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compare Python auditor against checked-in goldens
+        working-directory: harness
+        run: python3 tests/parity/run_parity.py --compare-python-goldens
+
+  audit-harness-cpp-build:
+    # Experimental compile signal only; intentionally not a required gate.
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Configure experimental C++17 target
+        working-directory: harness
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - name: Build experimental C++17 target
+        working-directory: harness
+        run: cmake --build build --parallel 2

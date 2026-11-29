@@ -1,0 +1,12 @@
+http {
+    server {
+        listen 443 ssl;
+        ssl_protocols TLSv1 TLSv1.1 TLSv1.2;
+        add_header Strict-Transport-Security "max-age=31536000" always;
+        location ^~ /ftp/ { deny all; }
+        location /pdf/ {
+            auth_basic "restricted";
+            auth_basic_user_file /etc/nginx/.htpasswd-pdf;
+        }
+    }
+}

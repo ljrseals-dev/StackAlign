@@ -1,0 +1,23 @@
+# Evidence packs (contain host-specific data)
+evidence-*/
+stackalign-evidence/
+*.log
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.Python
+.env
+.venv/
+venv/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+.idea/
+.vscode/
+*.swp
+*~
