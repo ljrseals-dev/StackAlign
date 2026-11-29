@@ -87,21 +87,3 @@ jobs:
       - name: Build experimental C++17 target
         working-directory: harness
         run: cmake --build build --parallel 2
-
-  audit-harness-profile-golden-capture:
-    # Temporary branch-only evidence capture; generated files are reviewed and committed separately.
-    if: github.ref == 'refs/heads/feat/harness-integration'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-      - name: Capture synthetic Python profile goldens
-        working-directory: harness
-        run: python3 tests/parity/run_parity.py --capture-python-goldens
-      - uses: actions/upload-artifact@v4
-        with:
-          name: stackalign-harness-profile-goldens
-          path: harness/tests/parity/expected/*.json
-          if-no-files-found: error
