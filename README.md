@@ -110,6 +110,49 @@ make test
 
 CI workflows cover Ubuntu, AlmaLinux 9, and CentOS Stream 9 fixture environments. CI is revision-specific evidence, not proof of successful deployment, live package transactions, firewall behavior, recovery, or production readiness. Report checks as **PASS**, **FAIL**, **NOT RUN**, or **UNVERIFIED** and identify the exact commit/environment.
 
+## Audit harness
+
+The isolated `harness/` directory contains the Python-canonical, read-only
+Layers 1–7 host auditor and its fixture/documentation set. It is separate from
+Watchtower, the installer, and all apply workflows.
+
+Run the supplemental profiles against a host you administer:
+
+```bash
+sudo python3 harness/scripts/stackalign_audit.py --profile lemp --out evidence-lemp
+sudo python3 harness/scripts/stackalign_audit.py --profile llm --out evidence-llm
+```
+
+The LEMP profile inspects Nginx, PHP-FPM, PHP and MySQL/MariaDB configuration
+evidence. The LLM profile inspects inference-service unit/configuration files,
+Nginx proxy authentication, UFW text evidence, model storage paths, and
+log-rotation files. Missing or unreadable evidence is reported as
+`INSUFFICIENT_EVIDENCE`; database account inventory and GPU/driver runtime
+state are explicitly outside the file-only proof boundary.
+
+The auditor does not run Layer 8 dynamic probes, make Layer 10 authority
+decisions, perform remediation, start services, change packages, or expose a
+network-facing service. It is not called by `stackalign install` or
+`lib/watchtower.sh`.
+
+The experimental C++ target remains a separate research implementation. The
+Python auditor is authoritative; the C++ target is not promoted by a successful
+compile or by the Python golden comparison. See
+[harness/PORT_STATUS.md](harness/PORT_STATUS.md) and
+[harness/docs/06-python-cpp-fixture-parity-plan.md](harness/docs/06-python-cpp-fixture-parity-plan.md).
+
+Run the harness checks from its own root:
+
+```bash
+cd harness
+python3 -m unittest discover -s tests -p 'test_*.py' -v
+python3 tests/parity/run_parity.py --compare-python-goldens
+```
+
+Fixture authoring and review instructions are in
+[harness/tests/parity/README.md](harness/tests/parity/README.md) and the
+[LEMP/LLM profile fixture guide](harness/docs/LEMP-LLM-PROFILES.md).
+
 ## Engineering assessments and documentation
 
 - [LEMP beta guide](docs/LEMP-BETA.md) — supported scope, apply behavior, and recovery limitations.
