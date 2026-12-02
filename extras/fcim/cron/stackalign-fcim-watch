@@ -3,4 +3,4 @@
 #
 # Install as /etc/cron.d/stackalign-fcim-watch after reviewing the script path.
 # Runs only when /etc/stackalign/fcim-watch.enabled exists.
-*/5 * * * * root /usr/bin/flock -n /run/stackalign-fcim-watch.lock /usr/local/libexec/stackalign-fcim-watch.sh
+*/5 * * * * root /usr/bin/flock -n /run/stackalign-fcim-watch.lock /bin/bash /usr/local/libexec/stackalign-fcim-watch.sh
