@@ -6,7 +6,6 @@
 # lib/watchtower.sh -- advisory audit. Observes and scores; never changes anything.
 
 . "$(dirname "${BASH_SOURCE[0]}")/common.sh"
-
 : "${SA_WATCHTOWER_QUEUE:=/var/lib/stackalign/watchtower-queue.jsonl}"
 
 _sa_json_escape() {
@@ -15,27 +14,26 @@ _sa_json_escape() {
     s="${s//$'\n'/\\n}"; s="${s//$'\r'/\\r}"; s="${s//$'\t'/\\t}"
     printf '%s' "$s"
 }
-
 _sa_emit_finding() {
+    local severity="$1" component="$2" message="$3" alert_severity=warning
     printf '{"severity":"%s","component":"%s","message":"%s"}\n' \
-        "$(_sa_json_escape "$1")" "$(_sa_json_escape "$2")" "$(_sa_json_escape "$3")" \
+        "$(_sa_json_escape "$severity")" "$(_sa_json_escape "$component")" "$(_sa_json_escape "$message")" \
         >> "$SA_WATCHTOWER_QUEUE"
+    case "$severity" in CRITICAL) alert_severity=critical;; HIGH) alert_severity=error;; MED|MEDIUM) alert_severity=warning;; *) alert_severity=info;; esac
+    sa_alert_emit "$alert_severity" watchtower "$component: $message" ||
+        printf '[%s] Watchtower alert delivery failed for %s\n' "$(/usr/bin/date +%T)" "$component" >&2
 }
-
-# Repo checks only (safe in CI; queue path must be writable).
 sa_watchtower_scan() {
     local root="${1:-.}"
     mkdir -p "$(dirname "$SA_WATCHTOWER_QUEUE")" || return 1
     : > "$SA_WATCHTOWER_QUEUE"
     log "Watchtower: scanning $root"
-
     grep -q "sa_toml_parse" "$root/lib/repo.sh" 2>/dev/null ||
         _sa_emit_finding HIGH lib/repo.sh "TOML parser not integrated."
     grep -rq "sa_cache_get" "$root/lib" 2>/dev/null ||
         _sa_emit_finding HIGH lib "RPM cache (sa_cache_get) missing."
     grep -rq "dnf -y downgrade" "$root/lib" "$root/bin" 2>/dev/null ||
         _sa_emit_finding CRITICAL bin/stackalign "Update rollback (dnf -y downgrade) missing."
-
     if [ -d "$root/templates/nginx" ] && [ -n "$(find "$root/templates/nginx" -type f 2>/dev/null)" ]; then
         grep -rqi "claudebot" "$root/templates/nginx" ||
             _sa_emit_finding HIGH templates/nginx "AI crawler map missing ClaudeBot."
@@ -48,8 +46,6 @@ sa_watchtower_scan() {
     fi
     _sa_watchtower_summary
 }
-
-# Live-host checks (run on the server, usually as root).
 sa_watchtower_live() {
     mkdir -p "$(dirname "$SA_WATCHTOWER_QUEUE")" || return 1
     if [ -x /usr/sbin/nginx ] && ! sa_exec nginx -- -t >/dev/null 2>&1; then
@@ -60,7 +56,6 @@ sa_watchtower_live() {
     fi
     _sa_watchtower_summary
 }
-
 _sa_watchtower_summary() {
     echo "--- Watchtower findings ---"
     if [ -s "$SA_WATCHTOWER_QUEUE" ]; then
