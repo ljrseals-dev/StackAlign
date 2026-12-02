@@ -3,23 +3,21 @@
 # SPDX-License-Identifier: MIT
 # Conditional, read-only FCIM deployment watcher for NGINX-backed vhosts/microVMs.
 set -uo pipefail
-
-MARKER=${SA_FCIM_WATCH_MARKER:-/etc/stackalign/fcim-watch.enabled}
-STATE_DIR=${SA_FCIM_WATCH_STATE_DIR:-/run}
+MARKER=\${SA_FCIM_WATCH_MARKER:-/etc/stackalign/fcim-watch.enabled}
+STATE_DIR=\${SA_FCIM_WATCH_STATE_DIR:-/run}
 STATE_FILE="$STATE_DIR/stackalign-fcim-watch.state"
 TAG="stackalign-fcim-watch"
 [[ -e "$MARKER" ]] || exit 0
-
 log_transition() {
     local state="$1" message="$2" previous="" severity=warning
     [[ -r "$STATE_FILE" ]] && previous="$(cat "$STATE_FILE" 2>/dev/null || true)"
     if [[ "$state" != "$previous" ]]; then
         [[ "$state" == healthy ]] && severity=info
         logger -t "$TAG" -p "$([[ "$severity" == info ]] && echo daemon.info || echo daemon.warning)" -- "$message"
-        local notifier="${SA_ALERT_NOTIFY_BIN:-/usr/local/libexec/stackalign-notify.sh}"
+        local notifier="\${SA_ALERT_NOTIFY_BIN:-/usr/local/libexec/stackalign-notify.sh}"
         if [[ -x "$notifier" ]]; then
             if "$notifier" "$severity" fcim "$state: $message"; then
-                printf '%s\\n' "$state" > "$STATE_FILE"
+                printf '%s\n' "$state" > "$STATE_FILE"
             else
                 logger -t "$TAG" -p daemon.err -- "ALERT: notification delivery failed; will retry on the next cron run."
             fi
@@ -28,7 +26,6 @@ log_transition() {
         fi
     fi
 }
-
 NGINX_BIN="$(command -v nginx 2>/dev/null || true)"
 if [[ -z "$NGINX_BIN" ]]; then
     log_transition "nginx-missing" "ALERT: FCIM watch is enabled but nginx is not installed."
