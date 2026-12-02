@@ -19,7 +19,9 @@ log_transition() {
     local previous=""
     [[ -r "$STATE_FILE" ]] && previous="$(cat "$STATE_FILE" 2>/dev/null || true)"
     if [[ "$state" != "$previous" ]]; then
-        logger -t "$TAG" -p daemon.warning -- "$message"
+        local priority="daemon.warning"
+        [[ "$state" == "healthy" ]] && priority="daemon.info"
+        logger -t "$TAG" -p "$priority" -- "$message"
         printf '%s\n' "$state" > "$STATE_FILE"
     fi
 }
