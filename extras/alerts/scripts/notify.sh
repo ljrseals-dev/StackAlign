@@ -92,6 +92,9 @@ if [[ "$DEDUP_SECONDS" =~ ^[0-9]{1,6}$ ]] && (( 10#$DEDUP_SECONDS <= 604800 )) &
       now=$(date +%s)
       if [[ -r "$DEDUP_FILE" ]]; then
         last=$(cat "$DEDUP_FILE" 2>/dev/null || echo 0)
+        if [[ "$last" =~ ^[0-9]{1,12}$ ]]; then
+          last=$((10#$last))
+        fi
         if [[ "$last" =~ ^[0-9]{1,12}$ ]] && (( now >= last && now - last < 10#$DEDUP_SECONDS )); then
           logger -t "$TAG" -p daemon.info -- "duplicate external event suppressed by alert cooldown: $CATEGORY"
           (( FAILED == 0 )) && exit 0
@@ -104,10 +107,10 @@ fi
 
 # Strictly validate HH:MM values. Critical alerts always bypass quiet hours.
 if [[ "$QUIET_HOURS" != none && "$QUIET_HOURS" != "" ]]; then
-  if [[ "$QUIET_HOURS" =~ ^((([01][0-9]|2[0-3]):[0-5][0-9])-(([01][0-9]|2[0-3]):[0-5][0-9]))$ ]]; then
+  if [[ "$QUIET_HOURS" =~ ^([01][0-9]|2[0-3]):[0-5][0-9]-([01][0-9]|2[0-3]):[0-5][0-9]$ ]]; then
     if [[ "$SEVERITY" != critical ]]; then
-      start_h=${BASH_REMATCH[2]%%:*}; start_m=${BASH_REMATCH[2]##*:}
-      end_h=${BASH_REMATCH[5]%%:*}; end_m=${BASH_REMATCH[5]##*:}
+      start_h=${QUIET_HOURS:0:2}; start_m=${QUIET_HOURS:3:2}
+      end_h=${QUIET_HOURS:6:2}; end_m=${QUIET_HOURS:9:2}
       start=$((10#$start_h * 60 + 10#$start_m))
       end=$((10#$end_h * 60 + 10#$end_m))
       now_h=$(date +%H); now_m=$(date +%M)
