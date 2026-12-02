@@ -70,10 +70,11 @@ fi
 # Critical events bypass quiet hours. Other severities defer external delivery.
 if [[ "$QUIET_HOURS" =~ ^([0-2][0-9]):([0-5][0-9])-([0-2][0-9]):([0-5][0-9])$ ]] && [[ "$SEVERITY" != critical ]]; then
   now=$(date +%H%M); start=${BASH_REMATCH[1]}${BASH_REMATCH[2]}; end=${BASH_REMATCH[3]}${BASH_REMATCH[4]}
-  if [[ "$start" -le "$end" ]]; then
-    if [[ "$now" -ge "$start" && "$now" -lt "$end" ]]; then exit 0; fi
+  now=$((10#$now)); start=$((10#$start)); end=$((10#$end))
+  if (( start <= end )); then
+    if (( now >= start && now < end )); then exit 0; fi
   else
-    if [[ "$now" -ge "$start" || "$now" -lt "$end" ]]; then exit 0; fi
+    if (( now >= start || now < end )); then exit 0; fi
   fi
 fi
 
