@@ -15,7 +15,10 @@ provisioning hook exists.
 FCIM uses the StackAlign system-wide alert dispatcher. Install and configure
 the common service as documented in [System-wide alerts](../alerts/README.md).
 The legacy `stackalign-fcim-notify.sh` path is retained as a compatibility
-shim; it forwards to the shared dispatcher.
+shim; it forwards to the shared dispatcher. The legacy
+`configure_alerts.sh` CLI also forwards to the shared preference CLI and
+imports old FCIM recipients once only when the old file is root-owned, private,
+and within the 2 KiB migration limit.
 
 Install the watcher and cron schedule after review:
 
