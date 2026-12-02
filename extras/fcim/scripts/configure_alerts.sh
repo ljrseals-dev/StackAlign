@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 # Copyright (c) 2026 Lewis James Seals Jr.
 # SPDX-License-Identifier: MIT
+# Author: Lewis James Seals Jr.
+# Repository: https://github.com/ljrseals-dev/StackAlign
+# Copyright (c) 2026 Lewis James Seals Jr.
+# SPDX-License-Identifier: MIT
 # Configure FCIM alert recipients without putting provider secrets on argv.
 set -euo pipefail
 
