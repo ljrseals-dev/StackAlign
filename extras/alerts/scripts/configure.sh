@@ -12,7 +12,7 @@ usage() {
  cat <<'EOF'
 Usage: stackalign-alert-config [options]
   --email ADDRESS          Set email recipient
-  --phone +E164            Set SMS recipient
+  --phone +E164            Set SMS recipient\n  --clear-email            Remove configured email recipient\n  --clear-phone            Remove configured SMS recipient
   --channels email,sms|email|sms|none
   --min-severity info|warning|error|critical
   --categories all|system,watchtower,fcim,tls,backup,security,hosting,db
@@ -25,7 +25,7 @@ EOF
 while (($#)); do
  case "$1" in
   --email) (($# >= 2)) || exit 2; EMAIL=$2; shift 2;;
-  --phone) (($# >= 2)) || exit 2; PHONE=$2; shift 2;;
+  --phone) (($# >= 2)) || exit 2; PHONE=$2; shift 2;;\n  --clear-email) CLEAR_EMAIL=1; shift;;\n  --clear-phone) CLEAR_PHONE=1; shift;;
   --channels) (($# >= 2)) || exit 2; CHANNELS=$2; shift 2;;
   --min-severity) (($# >= 2)) || exit 2; MIN_SEVERITY=$2; shift 2;;
   --categories) (($# >= 2)) || exit 2; CATEGORIES=$2; shift 2;;
