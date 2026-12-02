@@ -44,7 +44,7 @@ done
 [[ "$PHONE" == "" || "$PHONE" =~ ^\+[1-9][0-9]{7,14}$ ]] || { echo "Phone must use E.164 format." >&2; exit 2; }
 [[ "$CHANNELS" == "" || "$CHANNELS" =~ ^(email|sms|email,sms|sms,email|none)$ ]] || { echo "Invalid channels." >&2; exit 2; }
 [[ "$MIN_SEVERITY" == "" || "$MIN_SEVERITY" =~ ^(info|warning|error|critical)$ ]] || { echo "Invalid minimum severity." >&2; exit 2; }
-[[ "$CATEGORIES" == "" || "$CATEGORIES" == all || "$CATEGORIES" =~ ^(system|watchtower|fcim|tls|backup|security|hosting|db)(,(system|watchtower|fcim|tls|backup|security|hosting|db))*$ ]] || { echo "Invalid categories." >&2; exit 2; }
+[[ "$CATEGORIES" == "" || "$CATEGORIES" == all || "$CATEGORIES" =~ ^[a-z][a-z0-9_-]*(,[a-z][a-z0-9_-]*)*$ ]] || { echo "Invalid categories." >&2; exit 2; }
 [[ "$QUIET_HOURS" == "" || "$QUIET_HOURS" == none || "$QUIET_HOURS" =~ ^([01][0-9]|2[0-3]):[0-5][0-9]-([01][0-9]|2[0-3]):[0-5][0-9]$ ]] || { echo "Quiet hours must be HH:MM-HH:MM or none." >&2; exit 2; }
 [[ "$EUID" -eq 0 ]] || { echo "Run as root." >&2; exit 1; }
 declare -A CFG=()
