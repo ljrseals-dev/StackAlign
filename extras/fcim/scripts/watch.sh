@@ -11,7 +11,7 @@ STATE_FILE="$STATE_DIR/stackalign-fcim-watch.state"
 TAG="stackalign-fcim-watch"
 [[ -f "$MARKER" && ! -L "$MARKER" ]] || exit 0
 log_transition() {
-    local state="$1" message="$2" previous="" severity=warning
+    local state="$1" message="$2" previous="" severity=warning state_tmp=""
     [[ -f "$STATE_FILE" && ! -L "$STATE_FILE" && -r "$STATE_FILE" ]] && IFS= read -r -n 128 previous < "$STATE_FILE" || true
     if [[ "$state" != "$previous" ]]; then
         [[ "$state" == healthy ]] && severity=info
