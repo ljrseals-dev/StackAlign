@@ -5,27 +5,31 @@
 # Repository: https://github.com/ljrseals-dev/StackAlign
 # Configure system-wide StackAlign alert preferences.
 set -euo pipefail
-CONFIG=${SA_ALERT_CONFIG:-/etc/stackalign/alerts.conf}
+CONFIG=\${SA_ALERT_CONFIG:-/etc/stackalign/alerts.conf}
 EMAIL= PHONE= CHANNELS= MIN_SEVERITY= CATEGORIES= QUIET_HOURS=
-SHOW=0 TEST=0
+CLEAR_EMAIL=0 CLEAR_PHONE=0 SHOW=0 TEST=0
 usage() {
  cat <<'EOF'
 Usage: stackalign-alert-config [options]
   --email ADDRESS          Set email recipient
-  --phone +E164            Set SMS recipient\n  --clear-email            Remove configured email recipient\n  --clear-phone            Remove configured SMS recipient
+  --phone +E164            Set SMS recipient
+  --clear-email            Remove configured email recipient
+  --clear-phone            Remove configured SMS recipient
   --channels email,sms|email|sms|none
   --min-severity info|warning|error|critical
   --categories all|system,watchtower,fcim,tls,backup,security,hosting,db
   --quiet-hours HH:MM-HH:MM|none
   --show                   Display current preferences (recipient values masked)
-  --test                   Send a test event after saving (or with --show)
+  --test                   Send a test event after saving
 Each supplied setting is updated; omitted settings are preserved.
 EOF
 }
 while (($#)); do
  case "$1" in
   --email) (($# >= 2)) || exit 2; EMAIL=$2; shift 2;;
-  --phone) (($# >= 2)) || exit 2; PHONE=$2; shift 2;;\n  --clear-email) CLEAR_EMAIL=1; shift;;\n  --clear-phone) CLEAR_PHONE=1; shift;;
+  --phone) (($# >= 2)) || exit 2; PHONE=$2; shift 2;;
+  --clear-email) CLEAR_EMAIL=1; shift;;
+  --clear-phone) CLEAR_PHONE=1; shift;;
   --channels) (($# >= 2)) || exit 2; CHANNELS=$2; shift 2;;
   --min-severity) (($# >= 2)) || exit 2; MIN_SEVERITY=$2; shift 2;;
   --categories) (($# >= 2)) || exit 2; CATEGORIES=$2; shift 2;;
@@ -45,31 +49,44 @@ done
 [[ "$EUID" -eq 0 ]] || { echo "Run as root." >&2; exit 1; }
 declare -A CFG=()
 if [[ -r "$CONFIG" ]]; then
- while IFS='=' read -r key value; do [[ "$key" =~ ^[A-Z_]+$ ]] && CFG["$key"]="$value"; done < "$CONFIG"
+ while IFS='=' read -r key value; do
+  [[ "$key" =~ ^[A-Z_]+$ ]] && CFG["$key"]="$value"
+ done < "$CONFIG"
 fi
 [[ -z "$EMAIL" ]] || CFG[EMAIL]=$EMAIL
 [[ -z "$PHONE" ]] || CFG[PHONE]=$PHONE
+(( CLEAR_EMAIL == 0 )) || CFG[EMAIL]=
+(( CLEAR_PHONE == 0 )) || CFG[PHONE]=
 [[ -z "$CHANNELS" ]] || CFG[CHANNELS]=$CHANNELS
 [[ -z "$MIN_SEVERITY" ]] || CFG[MIN_SEVERITY]=$MIN_SEVERITY
 [[ -z "$CATEGORIES" ]] || CFG[CATEGORIES]=$CATEGORIES
 [[ -z "$QUIET_HOURS" ]] || CFG[QUIET_HOURS]=$QUIET_HOURS
+if (( SHOW && ! TEST && CLEAR_EMAIL == 0 && CLEAR_PHONE == 0 )) &&
+   [[ -z "$EMAIL$PHONE$CHANNELS$MIN_SEVERITY$CATEGORIES$QUIET_HOURS" ]]; then
+ for key in EMAIL PHONE CHANNELS MIN_SEVERITY CATEGORIES QUIET_HOURS; do
+  val=\${CFG[$key]:-}
+  case "$key" in EMAIL|PHONE) [[ -z "$val" ]] || val="configured (masked)";; esac
+  printf '%s=%s\n' "$key" "\${val:-<default>}"
+ done
+ exit 0
+fi
 install -d -m 0750 "$(dirname "$CONFIG")"
 tmp=$(mktemp "$(dirname "$CONFIG")/.alerts.XXXXXX")
 trap 'rm -f "$tmp"' EXIT
 umask 077
 for key in EMAIL PHONE CHANNELS MIN_SEVERITY CATEGORIES QUIET_HOURS; do
- printf '%s=%s\n' "$key" "${CFG[$key]:-}" >> "$tmp"
+ printf '%s=%s\n' "$key" "\${CFG[$key]:-}" >> "$tmp"
 done
 chmod 600 "$tmp"; chown root:root "$tmp"; mv -f "$tmp" "$CONFIG"; trap - EXIT
 if (( SHOW )); then
  for key in EMAIL PHONE CHANNELS MIN_SEVERITY CATEGORIES QUIET_HOURS; do
-  val=${CFG[$key]:-}
-  case "$key" in EMAIL) [[ -z "$val" ]] || val="configured (masked)";; PHONE) [[ -z "$val" ]] || val="configured (masked)";; esac
-  printf '%s=%s\n' "$key" "${val:-<default>}"
+  val=\${CFG[$key]:-}
+  case "$key" in EMAIL|PHONE) [[ -z "$val" ]] || val="configured (masked)";; esac
+  printf '%s=%s\n' "$key" "\${val:-<default>}"
  done
 fi
 if (( TEST )); then
- NOTIFY=${SA_ALERT_NOTIFY_BIN:-/usr/local/libexec/stackalign-notify.sh}
+ NOTIFY=\${SA_ALERT_NOTIFY_BIN:-/usr/local/libexec/stackalign-notify.sh}
  "$NOTIFY" warning system "Test notification requested from the StackAlign CLI."
 fi
 echo "StackAlign alert preferences saved: $CONFIG (root:root, mode 0600)"
