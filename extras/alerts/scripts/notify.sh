@@ -91,7 +91,7 @@ if [[ "$DEDUP_SECONDS" =~ ^[0-9]{1,6}$ ]] && (( 10#$DEDUP_SECONDS <= 604800 )) &
   if [[ -d "$DEDUP_DIR" && ! -L "$DEDUP_DIR" ]] &&
      [[ "$(stat -c '%u' "$DEDUP_DIR" 2>/dev/null || echo invalid)" == 0 ]] &&
      [[ "$dedup_mode" =~ ^[0-7]{3}$ ]] && (( (8#$dedup_mode & 077) == 0 )); then
-      key=$(printf '%s' "$SEVERITY|$CATEGORY|$MESSAGE" | sha256sum | cut -c1-64)
+      key=$(printf '%s' "$SEVERITY|$CATEGORY|$CHANNELS|$EMAIL|$PHONE|$MESSAGE" | sha256sum | cut -c1-64)
       slot=$((16#${key:0:4} % 1024))
       DEDUP_FILE="$DEDUP_DIR/$slot"
       now=$(date +%s)
