@@ -11,7 +11,7 @@ TWILIO_ENV=${SA_FCIM_TWILIO_ENV:-/etc/stackalign/fcim-twilio.env}
 SEVERITY=${1:-warning}
 CATEGORY=${2:-system}
 MESSAGE=${3:-StackAlign alert.}
-HOST=$(hostname -f 2>/dev/null || hostname)
+HOST=$( (hostname -f 2>/dev/null || hostname) | LC_ALL=C tr -cd "A-Za-z0-9._:-" | cut -c1-253)
 TAG=stackalign-alert
 EMAIL= PHONE= CHANNELS=email,sms MIN_SEVERITY=warning CATEGORIES=all QUIET_HOURS=none
 FAILED=0 SENT=0
@@ -59,7 +59,7 @@ QUIET_HOURS=${CFG[QUIET_HOURS]:-none}
 [[ "$PHONE" == "" || "$PHONE" =~ ^\+[1-9][0-9]{7,14}$ ]] || { logger -t "$TAG" -p daemon.err -- "invalid SMS recipient in alert preferences"; FAILED=1; PHONE=; }
 [[ "$CHANNELS" =~ ^(email|sms|email,sms|sms,email|none)$ ]] || { logger -t "$TAG" -p daemon.err -- "invalid alert channel preference"; FAILED=1; CHANNELS=none; }
 case "$MIN_SEVERITY" in info|warning|error|critical) ;; *) logger -t "$TAG" -p daemon.err -- "invalid minimum severity preference; using warning"; MIN_SEVERITY=warning;; esac
-[[ "$CATEGORIES" == all || "$CATEGORIES" =~ ^[a-z][a-z0-9_-]*(,[a-z][a-z0-9_-]*)*$ ]] || { logger -t "$TAG" -p daemon.err -- "invalid alert category preference; allowing all categories"; CATEGORIES=all; }
+[[ "$CATEGORIES" == all || ( ${#CATEGORIES} -le 512 && "$CATEGORIES" =~ ^[a-z][a-z0-9_-]*(,[a-z][a-z0-9_-]*)*$ ) ]] || { logger -t "$TAG" -p daemon.err -- "invalid alert category preference; allowing all categories"; CATEGORIES=all; }
 
 BODY="[StackAlign][$SEVERITY][$CATEGORY] $HOST: $MESSAGE"
 case "$SEVERITY" in critical|error) PRIORITY=err;; warning) PRIORITY=warning;; *) PRIORITY=info;; esac
@@ -92,14 +92,16 @@ if [[ "$DEDUP_SECONDS" =~ ^[0-9]{1,6}$ ]] && (( 10#$DEDUP_SECONDS <= 604800 )) &
      [[ "$(stat -c '%u' "$DEDUP_DIR" 2>/dev/null || echo invalid)" == 0 ]] &&
      [[ "$dedup_mode" =~ ^[0-7]{3}$ ]] && (( (8#$dedup_mode & 077) == 0 )); then
       key=$(printf '%s' "$SEVERITY|$CATEGORY|$MESSAGE" | sha256sum | cut -c1-64)
-      DEDUP_FILE="$DEDUP_DIR/$key"
+      slot=$((16#${key:0:4} % 1024))
+      DEDUP_FILE="$DEDUP_DIR/$slot"
       now=$(date +%s)
       if [[ -r "$DEDUP_FILE" ]]; then
-        last=$(cat "$DEDUP_FILE" 2>/dev/null || echo 0)
-        if [[ "$last" =~ ^[0-9]{1,12}$ ]]; then
+        last_key= last=
+        IFS=' ' read -r last_key last < "$DEDUP_FILE" || true
+        if [[ "$last_key" == "$key" && "$last" =~ ^[0-9]{1,12}$ ]]; then
           last=$((10#$last))
         fi
-        if [[ "$last" =~ ^[0-9]{1,12}$ ]] && (( now >= last && now - last < 10#$DEDUP_SECONDS )); then
+        if [[ "$last_key" == "$key" && "$last" =~ ^[0-9]{1,12}$ ]] && (( now >= last && now - last < 10#$DEDUP_SECONDS )); then
           logger -t "$TAG" -p daemon.info -- "duplicate external event suppressed by alert cooldown: $CATEGORY"
           (( FAILED == 0 )) && exit 0
           exit 1
@@ -194,7 +196,7 @@ if (( FAILED == 0 )); then
     stamp_tmp=$(mktemp "$DEDUP_DIR/.stamp.XXXXXX" 2>/dev/null || true)
     if [[ -n "$stamp_tmp" ]]; then
       chmod 0600 "$stamp_tmp"
-      date +%s > "$stamp_tmp"
+      printf '%s %s\n' "$key" "$(date +%s)" > "$stamp_tmp"
       mv -f "$stamp_tmp" "$DEDUP_FILE"
     fi
   fi
