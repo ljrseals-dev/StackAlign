@@ -81,8 +81,17 @@ messages.
   whether to retry. FCIM retries on its next five-minute cron run.
 - With both channels enabled, partial delivery failure can cause a duplicate
   on the channel that succeeded when the caller retries (at-least-once).
-- Quiet hours defer non-critical external delivery by suppressing that event;
-  they do not queue it for later. Critical alerts bypass quiet hours.
+- Quiet hours suppress non-critical external delivery; events are not queued
+  for later. Critical alerts bypass quiet hours. The dispatcher independently
+  validates clock ranges, so malformed persisted values cannot create an
+  out-of-range time calculation.
+- Preference files must be root-owned, private regular files no larger than
+  8 KiB; Twilio credentials are limited to 4 KiB. Alert text is flattened and
+  capped at 1,200 bytes before provider delivery.
+- Duplicate suppression uses a bounded 1,024-slot state ring and a cooldown
+  capped at seven days; it does not create an unbounded file per unique event.
+- The FCIM watcher reads at most 4 MiB of `nginx -T` output and writes its
+  transition state atomically.
 - This is notification delivery, not a monitoring guarantee or incident
   response service. Email/SMS providers may delay, reject, or fail delivery.
 
