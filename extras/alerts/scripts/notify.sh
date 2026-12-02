@@ -47,6 +47,24 @@ if [[ "$CATEGORIES" != all ]]; then
 fi
 
 BODY="[StackAlign][$SEVERITY][$CATEGORY] $HOST: $MESSAGE"
+DEDUP_FILE=""
+DEDUP_SECONDS=${SA_ALERT_DEDUPE_SECONDS:-900}
+if [[ ( -n "$EMAIL" || -n "$PHONE" ) && "$DEDUP_SECONDS" =~ ^[0-9]+$ ]] && command -v cksum >/dev/null 2>&1; then
+  DEDUP_DIR=${SA_ALERT_STATE_DIR:-/run/stackalign-alerts}
+  if mkdir -p "$DEDUP_DIR" 2>/dev/null; then
+    chmod 0700 "$DEDUP_DIR" 2>/dev/null || true
+    key=$(printf '%s' "$SEVERITY|$CATEGORY|$MESSAGE" | cksum | cut -d' ' -f1)
+    DEDUP_FILE="$DEDUP_DIR/$key"
+    now=$(date +%s)
+    if [[ -r "$DEDUP_FILE" ]]; then
+      last=$(cat "$DEDUP_FILE" 2>/dev/null || echo 0)
+      if [[ "$last" =~ ^[0-9]+$ ]] && (( now - last < DEDUP_SECONDS )); then
+        logger -t "$TAG" -p daemon.info -- "duplicate event suppressed by alert cooldown: $CATEGORY"
+        exit 0
+      fi
+    fi
+  fi
+fi
 logger -t "$TAG" -p "daemon.$([[ "$SEVERITY" == critical || "$SEVERITY" == error ]] && echo err || [[ "$SEVERITY" == warning ]] && echo warning || echo info)" -- "$BODY"
 
 # Critical events bypass quiet hours. Other severities defer external delivery.
@@ -112,5 +130,10 @@ if [[ -z "$EMAIL" && -z "$PHONE" ]]; then
   logger -t "$TAG" -p daemon.warning -- "no external recipients configured; local syslog retained"
   exit 0
 fi
-(( FAILED == 0 )) && exit 0
+if (( FAILED == 0 )); then
+  if (( SENT > 0 )) && [[ -n "$DEDUP_FILE" ]]; then
+    date +%s > "$DEDUP_FILE" 2>/dev/null || true
+  fi
+  exit 0
+fi
 exit 1
