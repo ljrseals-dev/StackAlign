@@ -37,6 +37,8 @@ MIN_SEVERITY=${CFG[MIN_SEVERITY]:-warning}
 CATEGORIES=${CFG[CATEGORIES]:-all}
 QUIET_HOURS=${CFG[QUIET_HOURS]:-none}
 
+BODY="[StackAlign][$SEVERITY][$CATEGORY] $HOST: $MESSAGE"
+logger -t "$TAG" -p "daemon.$([[ "$SEVERITY" == critical || "$SEVERITY" == error ]] && echo err || [[ "$SEVERITY" == warning ]] && echo warning || echo info)" -- "$BODY"
 rank() { case "$1" in critical) echo 4;; error) echo 3;; warning) echo 2;; info) echo 1;; *) echo 0;; esac; }
 if (( $(rank "$SEVERITY") < $(rank "$MIN_SEVERITY") )); then
   logger -t "$TAG" -p daemon.info -- "suppressed below configured severity threshold: $SEVERITY/$CATEGORY"
@@ -46,8 +48,6 @@ if [[ "$CATEGORIES" != all ]]; then
   case ",$CATEGORIES," in *,"$CATEGORY",*) ;; *) logger -t "$TAG" -p daemon.info -- "suppressed by category preference: $CATEGORY"; exit 0;; esac
 fi
 
-BODY="[StackAlign][$SEVERITY][$CATEGORY] $HOST: $MESSAGE"
-logger -t "$TAG" -p "daemon.$([[ "$SEVERITY" == critical || "$SEVERITY" == error ]] && echo err || [[ "$SEVERITY" == warning ]] && echo warning || echo info)" -- "$BODY"
 DEDUP_FILE=""
 DEDUP_SECONDS=${SA_ALERT_DEDUPE_SECONDS:-900}
 if [[ ( -n "$EMAIL" || -n "$PHONE" ) && "$DEDUP_SECONDS" =~ ^[0-9]+$ ]] && command -v cksum >/dev/null 2>&1; then
