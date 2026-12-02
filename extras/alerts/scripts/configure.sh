@@ -5,7 +5,7 @@
 # Repository: https://github.com/ljrseals-dev/StackAlign
 # Configure system-wide StackAlign alert preferences.
 set -euo pipefail
-CONFIG=\${SA_ALERT_CONFIG:-/etc/stackalign/alerts.conf}
+CONFIG=${SA_ALERT_CONFIG:-/etc/stackalign/alerts.conf}
 EMAIL= PHONE= CHANNELS= MIN_SEVERITY= CATEGORIES= QUIET_HOURS=
 CLEAR_EMAIL=0 CLEAR_PHONE=0 SHOW=0 TEST=0
 usage() {
@@ -64,9 +64,9 @@ fi
 if (( SHOW && ! TEST && CLEAR_EMAIL == 0 && CLEAR_PHONE == 0 )) &&
    [[ -z "$EMAIL$PHONE$CHANNELS$MIN_SEVERITY$CATEGORIES$QUIET_HOURS" ]]; then
  for key in EMAIL PHONE CHANNELS MIN_SEVERITY CATEGORIES QUIET_HOURS; do
-  val=\${CFG[$key]:-}
+  val=${CFG[$key]:-}
   case "$key" in EMAIL|PHONE) [[ -z "$val" ]] || val="configured (masked)";; esac
-  printf '%s=%s\n' "$key" "\${val:-<default>}"
+  printf '%s=%s\n' "$key" "${val:-<default>}"
  done
  exit 0
 fi
@@ -75,18 +75,18 @@ tmp=$(mktemp "$(dirname "$CONFIG")/.alerts.XXXXXX")
 trap 'rm -f "$tmp"' EXIT
 umask 077
 for key in EMAIL PHONE CHANNELS MIN_SEVERITY CATEGORIES QUIET_HOURS; do
- printf '%s=%s\n' "$key" "\${CFG[$key]:-}" >> "$tmp"
+ printf '%s=%s\n' "$key" "${CFG[$key]:-}" >> "$tmp"
 done
 chmod 600 "$tmp"; chown root:root "$tmp"; mv -f "$tmp" "$CONFIG"; trap - EXIT
 if (( SHOW )); then
  for key in EMAIL PHONE CHANNELS MIN_SEVERITY CATEGORIES QUIET_HOURS; do
-  val=\${CFG[$key]:-}
+  val=${CFG[$key]:-}
   case "$key" in EMAIL|PHONE) [[ -z "$val" ]] || val="configured (masked)";; esac
-  printf '%s=%s\n' "$key" "\${val:-<default>}"
+  printf '%s=%s\n' "$key" "${val:-<default>}"
  done
 fi
 if (( TEST )); then
- NOTIFY=\${SA_ALERT_NOTIFY_BIN:-/usr/local/libexec/stackalign-notify.sh}
+ NOTIFY=${SA_ALERT_NOTIFY_BIN:-/usr/local/libexec/stackalign-notify.sh}
  "$NOTIFY" warning system "Test notification requested from the StackAlign CLI."
 fi
 echo "StackAlign alert preferences saved: $CONFIG (root:root, mode 0600)"
