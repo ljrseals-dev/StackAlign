@@ -7,17 +7,32 @@ MARKER=${SA_FCIM_WATCH_MARKER:-/etc/stackalign/fcim-watch.enabled}
 STATE_DIR=${SA_FCIM_WATCH_STATE_DIR:-/run}
 STATE_FILE="$STATE_DIR/stackalign-fcim-watch.state"
 TAG="stackalign-fcim-watch"
-[[ -e "$MARKER" ]] || exit 0
+[[ -f "$MARKER" && ! -L "$MARKER" ]] || exit 0
 log_transition() {
     local state="$1" message="$2" previous="" severity=warning
-    [[ -r "$STATE_FILE" ]] && previous="$(cat "$STATE_FILE" 2>/dev/null || true)"
+    [[ -f "$STATE_FILE" && ! -L "$STATE_FILE" && -r "$STATE_FILE" ]] && IFS= read -r previous < "$STATE_FILE" || true
     if [[ "$state" != "$previous" ]]; then
         [[ "$state" == healthy ]] && severity=info
         logger -t "$TAG" -p "$([[ "$severity" == info ]] && echo daemon.info || echo daemon.warning)" -- "$message"
         local notifier="${SA_ALERT_NOTIFY_BIN:-/usr/local/libexec/stackalign-notify.sh}"
         if [[ -x "$notifier" ]]; then
             if "$notifier" "$severity" fcim "$state: $message"; then
-                printf '%s\n' "$state" > "$STATE_FILE"
+                if mkdir -p "$STATE_DIR" 2>/dev/null && [[ -d "$STATE_DIR" && ! -L "$STATE_DIR" ]]; then
+                    state_tmp=$(mktemp "$STATE_DIR/.stackalign-fcim-state.XXXXXX" 2>/dev/null || true)
+                    if [[ -n "$state_tmp" ]]; then
+                        chmod 0600 "$state_tmp"
+                        if printf '%s\n' "$state" > "$state_tmp" && mv -f "$state_tmp" "$STATE_FILE"; then
+                            :
+                        else
+                            rm -f "$state_tmp"
+                            logger -t "$TAG" -p daemon.err -- "ALERT: unable to persist watcher state; transition may be reported again."
+                        fi
+                    else
+                        logger -t "$TAG" -p daemon.err -- "ALERT: unable to create watcher state file; transition may be reported again."
+                    fi
+                else
+                    logger -t "$TAG" -p daemon.err -- "ALERT: watcher state directory is unavailable or unsafe."
+                fi
             else
                 logger -t "$TAG" -p daemon.err -- "ALERT: notification delivery failed; will retry on the next cron run."
             fi
