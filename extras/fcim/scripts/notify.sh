@@ -48,6 +48,9 @@ if [[ -n "$PHONE" ]]; then
     elif ! command -v curl >/dev/null 2>&1; then
         logger -t stackalign-fcim-alert -p daemon.err -- "SMS recipient configured but curl is unavailable."
         FAILED=1
+    elif [[ "$(stat -c '%u' "$TWILIO_ENV" 2>/dev/null || echo 99999)" != "0" ]] || (( (8#$(stat -c '%a' "$TWILIO_ENV" 2>/dev/null || echo 777) & 077) != 0 )); then
+        logger -t stackalign-fcim-alert -p daemon.err -- "Twilio credentials file must be root-owned and inaccessible to group/other."
+        FAILED=1
     else
         # This root-owned, mode-0600 file contains only provider credentials.
         # shellcheck disable=SC1090
