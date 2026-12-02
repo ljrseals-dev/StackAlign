@@ -47,6 +47,7 @@ if [[ "$CATEGORIES" != all ]]; then
 fi
 
 BODY="[StackAlign][$SEVERITY][$CATEGORY] $HOST: $MESSAGE"
+logger -t "$TAG" -p "daemon.$([[ "$SEVERITY" == critical || "$SEVERITY" == error ]] && echo err || [[ "$SEVERITY" == warning ]] && echo warning || echo info)" -- "$BODY"
 DEDUP_FILE=""
 DEDUP_SECONDS=${SA_ALERT_DEDUPE_SECONDS:-900}
 if [[ ( -n "$EMAIL" || -n "$PHONE" ) && "$DEDUP_SECONDS" =~ ^[0-9]+$ ]] && command -v cksum >/dev/null 2>&1; then
@@ -65,7 +66,6 @@ if [[ ( -n "$EMAIL" || -n "$PHONE" ) && "$DEDUP_SECONDS" =~ ^[0-9]+$ ]] && comma
     fi
   fi
 fi
-logger -t "$TAG" -p "daemon.$([[ "$SEVERITY" == critical || "$SEVERITY" == error ]] && echo err || [[ "$SEVERITY" == warning ]] && echo warning || echo info)" -- "$BODY"
 
 # Critical events bypass quiet hours. Other severities defer external delivery.
 if [[ "$QUIET_HOURS" =~ ^([0-2][0-9]):([0-5][0-9])-([0-2][0-9]):([0-5][0-9])$ ]] && [[ "$SEVERITY" != critical ]]; then
