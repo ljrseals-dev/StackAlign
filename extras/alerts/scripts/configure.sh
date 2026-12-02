@@ -61,6 +61,15 @@ fi
 [[ -z "$MIN_SEVERITY" ]] || CFG[MIN_SEVERITY]=$MIN_SEVERITY
 [[ -z "$CATEGORIES" ]] || CFG[CATEGORIES]=$CATEGORIES
 [[ -z "$QUIET_HOURS" ]] || CFG[QUIET_HOURS]=$QUIET_HOURS
+if (( TEST )); then
+  test_email=${CFG[EMAIL]:-}
+  test_phone=${CFG[PHONE]:-}
+  test_channels=${CFG[CHANNELS]:-email,sms}
+  test_ok=0
+  [[ "$test_channels" == *email* && -n "$test_email" ]] && test_ok=1
+  [[ "$test_channels" == *sms* && -n "$test_phone" ]] && test_ok=1
+  (( test_ok == 1 )) || { echo "A test requires at least one configured recipient on an enabled channel." >&2; exit 2; }
+fi
 if (( SHOW && ! TEST && CLEAR_EMAIL == 0 && CLEAR_PHONE == 0 )) &&
    [[ -z "$EMAIL$PHONE$CHANNELS$MIN_SEVERITY$CATEGORIES$QUIET_HOURS" ]]; then
  for key in EMAIL PHONE CHANNELS MIN_SEVERITY CATEGORIES QUIET_HOURS; do
