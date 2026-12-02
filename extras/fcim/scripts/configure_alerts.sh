@@ -59,7 +59,7 @@ if [[ ! -e "$GLOBAL_CONFIG" && -f "$LEGACY_CONFIG" && ! -L "$LEGACY_CONFIG" ]]; 
     fi
 fi
 
-if (($# == 0)) && ( ${#MIGRATION_ARGS[@]} == 0 ); then
+if (($# == 0)) && (( ${#MIGRATION_ARGS[@]} == 0 )); then
     exec "$CONFIGURER" --help
 fi
 exec "$CONFIGURER" "${MIGRATION_ARGS[@]}" "$@"
