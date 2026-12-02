@@ -12,7 +12,15 @@ provisioning hook exists.
 
 ## Recipient CLI
 
-Install the scripts under `/usr/local/libexec/` and make them executable.
+Install the scripts under the names expected by the cron watcher and CLI:
+
+```bash
+sudo install -d -m 0750 /usr/local/libexec
+sudo install -m 0750 extras/fcim/scripts/watch.sh /usr/local/libexec/stackalign-fcim-watch.sh
+sudo install -m 0750 extras/fcim/scripts/notify.sh /usr/local/libexec/stackalign-fcim-notify.sh
+sudo install -m 0750 extras/fcim/scripts/configure_alerts.sh /usr/local/libexec/stackalign-fcim-alert-config
+```
+
 Configure either or both destinations:
 
 ```bash
@@ -34,7 +42,7 @@ configure SMTP credentials or relay policy.
 ### SMS
 
 SMS delivery uses the Twilio Messages API. Copy
-`extras/fcim/config/twilio.env.example` to
+`extras/fcim/twilio.env.example` to
 `/etc/stackalign/fcim-twilio.env`, enter the Twilio Account SID, Auth Token,
 and a Twilio-enabled sender number, then set owner root and mode 0600:
 
