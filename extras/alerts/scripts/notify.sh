@@ -13,7 +13,7 @@ CATEGORY=${2:-system}
 MESSAGE=${3:-StackAlign alert.}
 HOST=$( (hostname -f 2>/dev/null || hostname) | LC_ALL=C tr -cd "A-Za-z0-9._:-" | cut -c1-253)
 TAG=stackalign-alert
-EMAIL= PHONE= CHANNELS=email,sms MIN_SEVERITY=warning CATEGORIES=all QUIET_HOURS=none
+EMAIL='' PHONE='' CHANNELS=email,sms MIN_SEVERITY=warning CATEGORIES=all QUIET_HOURS=none
 FAILED=0 SENT=0
 
 case "$SEVERITY" in
@@ -96,7 +96,7 @@ if [[ "$DEDUP_SECONDS" =~ ^[0-9]{1,6}$ ]] && (( 10#$DEDUP_SECONDS <= 604800 )) &
       DEDUP_FILE="$DEDUP_DIR/$slot"
       now=$(date +%s)
       if [[ -r "$DEDUP_FILE" ]]; then
-        last_key= last=
+        last_key='' last=''
         IFS=' ' read -r last_key last < "$DEDUP_FILE" || true
         if [[ "$last_key" == "$key" && "$last" =~ ^[0-9]{1,12}$ ]]; then
           last=$((10#$last))
@@ -155,7 +155,7 @@ if [[ ",$CHANNELS," == *,sms,* && -n "$PHONE" ]]; then
     logger -t "$TAG" -p daemon.err -- "SMS configured but curl is unavailable"
     FAILED=1
   else
-    SID= TOKEN= FROM=
+    SID='' TOKEN='' FROM=''
     while IFS='=' read -r key value; do
       value=${value%\"}; value=${value#\"}
       case "$key" in
