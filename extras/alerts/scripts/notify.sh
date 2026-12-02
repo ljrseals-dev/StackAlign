@@ -109,7 +109,6 @@ if [[ "$DEDUP_SECONDS" =~ ^[0-9]{1,6}$ ]] && (( 10#$DEDUP_SECONDS <= 604800 )) &
       fi
     fi
   fi
-fi
 
 # Strictly validate HH:MM values. Critical alerts always bypass quiet hours.
 if [[ "$QUIET_HOURS" != none && "$QUIET_HOURS" != "" ]]; then
