@@ -30,6 +30,7 @@ sudo install -m 0750 extras/alerts/scripts/notify.sh /usr/local/libexec/stackali
 sudo install -m 0750 extras/alerts/scripts/configure.sh /usr/local/sbin/stackalign-alert-config
 sudo install -m 0750 extras/fcim/scripts/watch.sh /usr/local/libexec/stackalign-fcim-watch.sh
 sudo install -m 0750 extras/fcim/scripts/notify.sh /usr/local/libexec/stackalign-fcim-notify.sh
+sudo install -m 0750 extras/fcim/scripts/configure_alerts.sh /usr/local/libexec/stackalign-fcim-alert-config
 ```
 
 ## Configure from the CLI
