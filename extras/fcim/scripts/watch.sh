@@ -10,7 +10,7 @@ TAG="stackalign-fcim-watch"
 [[ -f "$MARKER" && ! -L "$MARKER" ]] || exit 0
 log_transition() {
     local state="$1" message="$2" previous="" severity=warning
-    [[ -f "$STATE_FILE" && ! -L "$STATE_FILE" && -r "$STATE_FILE" ]] && IFS= read -r previous < "$STATE_FILE" || true
+    [[ -f "$STATE_FILE" && ! -L "$STATE_FILE" && -r "$STATE_FILE" ]] && IFS= read -r -n 128 previous < "$STATE_FILE" || true
     if [[ "$state" != "$previous" ]]; then
         [[ "$state" == healthy ]] && severity=info
         logger -t "$TAG" -p "$([[ "$severity" == info ]] && echo daemon.info || echo daemon.warning)" -- "$message"
@@ -50,10 +50,14 @@ if ! "$NGINX_BIN" -t >/dev/null 2>&1; then
     log_transition "nginx-config-invalid" "ALERT: NGINX configuration validation failed; FCIM status is unknown."
     exit 0
 fi
-CONFIG="$("$NGINX_BIN" -T 2>&1)" || {
-    log_transition "nginx-dump-failed" "ALERT: nginx -T failed; FCIM status is unknown."
+CONFIG="$("$NGINX_BIN" -T 2>&1 | head -c 4194305)" || {
+    log_transition "nginx-dump-failed" "ALERT: nginx -T failed or exceeded the 4 MiB inspection bound; FCIM status is unknown."
     exit 0
 }
+if (( ${#CONFIG} > 4194304 )); then
+    log_transition "nginx-dump-too-large" "ALERT: nginx -T output exceeded the 4 MiB inspection bound; FCIM status is unknown."
+    exit 0
+fi
 if ! grep -Eiq '^[[:space:]]*load_module[[:space:]].*fcim.*;' <<<"$CONFIG"; then
     log_transition "fcim-module-not-loaded" "ALERT: NGINX is valid, but no FCIM load_module directive was found."
     exit 0
