@@ -24,9 +24,9 @@ if ! declare -F log >/dev/null 2>&1; then
         local message="$*"
         printf '[%s] %s\n' "$(/usr/bin/date +%T)" "$message" >&2
         case "$message" in
-            ALERT:*|CRITICAL:*) sa_alert_emit critical system "$message" ;;
-            ERROR:*) sa_alert_emit error system "$message" ;;
-            WARNING:*) sa_alert_emit warning system "$message" ;;
+            ALERT:*|CRITICAL:*) sa_alert_emit critical system "$message" || printf '[%s] external alert delivery failed\n' "$(/usr/bin/date +%T)" >&2 ;;
+            ERROR:*) sa_alert_emit error system "$message" || printf '[%s] external alert delivery failed\n' "$(/usr/bin/date +%T)" >&2 ;;
+            WARNING:*) sa_alert_emit warning system "$message" || printf '[%s] external alert delivery failed\n' "$(/usr/bin/date +%T)" >&2 ;;
         esac
     }
 fi
