@@ -58,8 +58,8 @@ QUIET_HOURS=${CFG[QUIET_HOURS]:-none}
 [[ "$EMAIL" == "" || "$EMAIL" =~ ^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$ ]] || { logger -t "$TAG" -p daemon.err -- "invalid email recipient in alert preferences"; FAILED=1; EMAIL=; }
 [[ "$PHONE" == "" || "$PHONE" =~ ^\+[1-9][0-9]{7,14}$ ]] || { logger -t "$TAG" -p daemon.err -- "invalid SMS recipient in alert preferences"; FAILED=1; PHONE=; }
 [[ "$CHANNELS" =~ ^(email|sms|email,sms|sms,email|none)$ ]] || { logger -t "$TAG" -p daemon.err -- "invalid alert channel preference"; FAILED=1; CHANNELS=none; }
-case "$MIN_SEVERITY" in info|warning|error|critical) ;; *) logger -t "$TAG" -p daemon.err -- "invalid minimum severity preference"; FAILED=1; MIN_SEVERITY=warning;; esac
-[[ "$CATEGORIES" == all || "$CATEGORIES" =~ ^[a-z][a-z0-9_-]*(,[a-z][a-z0-9_-]*)*$ ]] || { logger -t "$TAG" -p daemon.err -- "invalid alert category preference"; FAILED=1; CATEGORIES=none; }
+case "$MIN_SEVERITY" in info|warning|error|critical) ;; *) logger -t "$TAG" -p daemon.err -- "invalid minimum severity preference; using warning"; MIN_SEVERITY=warning;; esac
+[[ "$CATEGORIES" == all || "$CATEGORIES" =~ ^[a-z][a-z0-9_-]*(,[a-z][a-z0-9_-]*)*$ ]] || { logger -t "$TAG" -p daemon.err -- "invalid alert category preference; allowing all categories"; CATEGORIES=all; }
 
 BODY="[StackAlign][$SEVERITY][$CATEGORY] $HOST: $MESSAGE"
 case "$SEVERITY" in critical|error) PRIORITY=err;; warning) PRIORITY=warning;; *) PRIORITY=info;; esac
@@ -128,7 +128,6 @@ if [[ "$QUIET_HOURS" != none && "$QUIET_HOURS" != "" ]]; then
     fi
   else
     logger -t "$TAG" -p daemon.err -- "invalid quiet-hours preference; ignoring it to avoid suppressing alerts"
-    FAILED=1
   fi
 fi
 
