@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Copyright (c) 2026 Lewis James Seals Jr.
 # SPDX-License-Identifier: MIT
+# Author: Lewis James Seals Jr.
+# Repository: https://github.com/ljrseals-dev/StackAlign
 # Conditional, read-only FCIM deployment watcher for NGINX-backed vhosts/microVMs.
 set -uo pipefail
 MARKER=${SA_FCIM_WATCH_MARKER:-/etc/stackalign/fcim-watch.enabled}
