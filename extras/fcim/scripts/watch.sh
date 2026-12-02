@@ -22,7 +22,16 @@ log_transition() {
         local priority="daemon.warning"
         [[ "$state" == "healthy" ]] && priority="daemon.info"
         logger -t "$TAG" -p "$priority" -- "$message"
-        printf '%s\n' "$state" > "$STATE_FILE"
+        local notifier="${SA_FCIM_NOTIFY_BIN:-/usr/local/libexec/stackalign-fcim-notify.sh}"
+        if [[ -x "$notifier" ]]; then
+            if "$notifier" "$state" "$message"; then
+                printf '%s\n' "$state" > "$STATE_FILE"
+            else
+                logger -t "$TAG" -p daemon.err -- "ALERT: notification delivery failed; will retry on the next cron run."
+            fi
+        else
+            logger -t "$TAG" -p daemon.err -- "ALERT: notification helper is missing or not executable: $notifier"
+        fi
     fi
 }
 
