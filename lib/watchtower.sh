@@ -21,7 +21,7 @@ _sa_emit_finding() {
         >> "$SA_WATCHTOWER_QUEUE"
     case "$severity" in CRITICAL) alert_severity=critical;; HIGH) alert_severity=error;; MED|MEDIUM) alert_severity=warning;; *) alert_severity=info;; esac
     sa_alert_emit "$alert_severity" watchtower "$component: $message" ||
-        log "WARNING: Watchtower external alert delivery failed for $component"
+        printf '[%s] Watchtower alert delivery failed for %s\n' "$(/usr/bin/date +%T)" "$component" >&2
 }
 sa_watchtower_scan() {
     local root="${1:-.}"
