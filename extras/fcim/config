@@ -1,0 +1,9 @@
+# Copyright (c) 2026 Lewis James Seals Jr.
+# SPDX-License-Identifier: MIT
+# Author: Lewis James Seals Jr.
+# Repository: https://github.com/ljrseals-dev/StackAlign
+ngx_addon_name=ngx_http_fcim_log_module
+ngx_module_type=HTTP
+ngx_module_name=ngx_http_fcim_log_module
+ngx_module_srcs="$ngx_addon_dir/ngx_http_fcim_log_module.c"
+. auto/module
