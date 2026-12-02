@@ -80,6 +80,5 @@ if [[ -z "$EMAIL" && -z "$PHONE" ]]; then
     exit 1
 fi
 
-(( SENT > 0 )) && exit 0
-(( FAILED == 0 )) && exit 0
+(( FAILED == 0 && SENT > 0 )) && exit 0
 exit 1
