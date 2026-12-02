@@ -91,7 +91,11 @@ bash bin/stackalign db list
 
 Keep the file outside the repository. Do not put credentials in shell history, command-line arguments, test output, or commits.
 
-## System-wide alerts\n\nStackAlign has a shared email/SMS notification policy for integrated alert producers. Configure recipients, severity thresholds, categories, and quiet hours with `stackalign-alert-config`. See [System-wide alerts](extras/alerts/README.md).\n\n## Development and tests
+## System-wide alerts
+
+StackAlign has a shared email/SMS notification policy for integrated alert producers. Configure recipients, severity thresholds, categories, and quiet hours with `stackalign-alert-config`. See [System-wide alerts](extras/alerts/README.md).
+
+## Development and tests
 
 Run the standard checks:
 
