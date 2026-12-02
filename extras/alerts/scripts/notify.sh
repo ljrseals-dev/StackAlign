@@ -32,10 +32,12 @@ MESSAGE=$(printf '%s' "$MESSAGE" | LC_ALL=C tr '\001-\010\013\014\016-\037\177\r
 
 declare -A CFG=()
 if [[ -e "$CONFIG" ]]; then
-  if [[ ! -f "$CONFIG" || -L "$CONFIG" ]] ||
+  config_mode=$(stat -c '%a' "$CONFIG" 2>/dev/null || echo invalid)
+  config_size=$(stat -c '%s' "$CONFIG" 2>/dev/null || echo 999999)
+  if [[ ! -f "$CONFIG" || -L "$CONFIG" || ! -r "$CONFIG" ]] ||
      [[ "$(stat -c '%u' "$CONFIG" 2>/dev/null || echo invalid)" != 0 ]] ||
-     [[ ! "$(stat -c '%a' "$CONFIG" 2>/dev/null || echo invalid)" =~ ^[0-7]{3,4}$ ]] ||
-     (( (8#$(stat -c '%a' "$CONFIG" 2>/dev/null || echo 777) & 077) != 0 )); then
+     [[ ! "$config_mode" =~ ^[0-7]{3}$ ]] ||
+     (( (8#$config_mode & 077) != 0 || (8#$config_mode & 0400) == 0 || config_size > 8192 )); then
     logger -t "$TAG" -p daemon.err -- "alert preferences file is not a root-owned private regular file; using safe defaults"
     FAILED=1
   else
@@ -82,11 +84,13 @@ DEDUP_SECONDS=${SA_ALERT_DEDUPE_SECONDS:-900}
 if [[ "$DEDUP_SECONDS" =~ ^[0-9]{1,6}$ ]] && (( 10#$DEDUP_SECONDS <= 604800 )) &&
    (( EUID == 0 )) && command -v sha256sum >/dev/null 2>&1; then
   DEDUP_DIR=${SA_ALERT_STATE_DIR:-/run/stackalign-alerts}
-  if mkdir -p "$DEDUP_DIR" 2>/dev/null && [[ -d "$DEDUP_DIR" && ! -L "$DEDUP_DIR" ]]; then
-    chown root:root "$DEDUP_DIR" 2>/dev/null || true
-    chmod 0700 "$DEDUP_DIR" 2>/dev/null || true
-    if [[ "$(stat -c '%u' "$DEDUP_DIR" 2>/dev/null || echo invalid)" == 0 ]] &&
-       (( (8#$(stat -c '%a' "$DEDUP_DIR" 2>/dev/null || echo 777) & 077) == 0 )); then
+  if [[ ! -e "$DEDUP_DIR" ]]; then
+    mkdir -m 0700 -- "$DEDUP_DIR" 2>/dev/null || true
+  fi
+  dedup_mode=$(stat -c '%a' "$DEDUP_DIR" 2>/dev/null || echo invalid)
+  if [[ -d "$DEDUP_DIR" && ! -L "$DEDUP_DIR" ]] &&
+     [[ "$(stat -c '%u' "$DEDUP_DIR" 2>/dev/null || echo invalid)" == 0 ]] &&
+     [[ "$dedup_mode" =~ ^[0-7]{3}$ ]] && (( (8#$dedup_mode & 077) == 0 )); then
       key=$(printf '%s' "$SEVERITY|$CATEGORY|$MESSAGE" | sha256sum | cut -c1-64)
       DEDUP_FILE="$DEDUP_DIR/$key"
       now=$(date +%s)
@@ -139,10 +143,11 @@ if [[ ",$CHANNELS," == *,email,* && -n "$EMAIL" ]]; then
 fi
 
 if [[ ",$CHANNELS," == *,sms,* && -n "$PHONE" ]]; then
-  if [[ ! -f "$TWILIO_ENV" || -L "$TWILIO_ENV" ]] ||
+  twilio_mode=$(stat -c '%a' "$TWILIO_ENV" 2>/dev/null || echo invalid)
+  if [[ ! -f "$TWILIO_ENV" || -L "$TWILIO_ENV" || ! -r "$TWILIO_ENV" ]] ||
      [[ "$(stat -c '%u' "$TWILIO_ENV" 2>/dev/null || echo invalid)" != 0 ]] ||
-     [[ ! "$(stat -c '%a' "$TWILIO_ENV" 2>/dev/null || echo invalid)" =~ ^[0-7]{3,4}$ ]] ||
-     (( (8#$(stat -c '%a' "$TWILIO_ENV" 2>/dev/null || echo 777) & 077) != 0 )); then
+     [[ ! "$twilio_mode" =~ ^[0-7]{3}$ ]] ||
+     (( (8#$twilio_mode & 077) != 0 || (8#$twilio_mode & 0400) == 0 )); then
     logger -t "$TAG" -p daemon.err -- "SMS credentials missing or not root-owned/private regular file"
     FAILED=1
   elif ! command -v curl >/dev/null 2>&1; then
