@@ -6,7 +6,7 @@
 # Configure system-wide StackAlign alert preferences.
 set -euo pipefail
 CONFIG=${SA_ALERT_CONFIG:-/etc/stackalign/alerts.conf}
-EMAIL= PHONE= CHANNELS= MIN_SEVERITY= CATEGORIES= QUIET_HOURS=
+EMAIL='' PHONE='' CHANNELS='' MIN_SEVERITY='' CATEGORIES='' QUIET_HOURS=''
 CLEAR_EMAIL=0 CLEAR_PHONE=0 SHOW=0 TEST=0
 usage() {
  cat <<'EOF'
