@@ -50,7 +50,16 @@ done
 [[ "$QUIET_HOURS" == "" || "$QUIET_HOURS" == none || "$QUIET_HOURS" =~ ^([01][0-9]|2[0-3]):[0-5][0-9]-([01][0-9]|2[0-3]):[0-5][0-9]$ ]] || { echo "Quiet hours must be HH:MM-HH:MM or none." >&2; exit 2; }
 [[ "$EUID" -eq 0 ]] || { echo "Run as root." >&2; exit 1; }
 declare -A CFG=()
-if [[ -r "$CONFIG" ]]; then
+if [[ -e "$CONFIG" ]]; then
+ config_mode=$(stat -c '%a' "$CONFIG" 2>/dev/null || echo invalid)
+ config_size=$(stat -c '%s' "$CONFIG" 2>/dev/null || echo 999999)
+ if [[ ! -f "$CONFIG" || -L "$CONFIG" || ! -r "$CONFIG" ]] ||
+    [[ "$(stat -c '%u' "$CONFIG" 2>/dev/null || echo invalid)" != 0 ]] ||
+    [[ ! "$config_mode" =~ ^[0-7]{3}$ ]] ||
+    (( (8#$config_mode & 077) != 0 || (8#$config_mode & 0400) == 0 || config_size > 8192 )); then
+  echo "Existing alert preferences must be a root-owned private regular file no larger than 8192 bytes." >&2
+  exit 1
+ fi
  while IFS='=' read -r key value; do
   [[ "$key" =~ ^[A-Z_]+$ ]] && CFG["$key"]="$value"
  done < "$CONFIG"
