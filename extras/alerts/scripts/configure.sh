@@ -72,6 +72,18 @@ fi
 [[ -z "$MIN_SEVERITY" ]] || CFG[MIN_SEVERITY]=$MIN_SEVERITY
 [[ -z "$CATEGORIES" ]] || CFG[CATEGORIES]=$CATEGORIES
 [[ -z "$QUIET_HOURS" ]] || CFG[QUIET_HOURS]=$QUIET_HOURS
+
+# Validate the complete merged configuration, including untouched persisted values.
+cfg_email=${CFG[EMAIL]:-}; cfg_phone=${CFG[PHONE]:-}
+cfg_channels=${CFG[CHANNELS]:-email,sms}; cfg_severity=${CFG[MIN_SEVERITY]:-warning}
+cfg_categories=${CFG[CATEGORIES]:-all}; cfg_quiet=${CFG[QUIET_HOURS]:-none}
+[[ -z "$cfg_email" || ( ${#cfg_email} -le 254 && "$cfg_email" =~ ^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$ ) ]] || { echo "Stored email recipient is invalid; set or clear it before saving." >&2; exit 2; }
+[[ -z "$cfg_phone" || "$cfg_phone" =~ ^\+[1-9][0-9]{7,14}$ ]] || { echo "Stored SMS recipient is invalid; set or clear it before saving." >&2; exit 2; }
+[[ "$cfg_channels" =~ ^(email|sms|email,sms|sms,email|none)$ ]] || { echo "Stored channel preference is invalid." >&2; exit 2; }
+[[ "$cfg_severity" =~ ^(info|warning|error|critical)$ ]] || { echo "Stored severity preference is invalid." >&2; exit 2; }
+[[ "$cfg_categories" == all || ( ${#cfg_categories} -le 512 && "$cfg_categories" =~ ^[a-z][a-z0-9_-]*(,[a-z][a-z0-9_-]*)*$ ) ]] || { echo "Stored category preference is invalid." >&2; exit 2; }
+[[ "$cfg_quiet" == none || "$cfg_quiet" =~ ^([01][0-9]|2[0-3]):[0-5][0-9]-([01][0-9]|2[0-3]):[0-5][0-9]$ ]] || { echo "Stored quiet-hours preference is invalid." >&2; exit 2; }
+
 if (( TEST )); then
   test_email=${CFG[EMAIL]:-}
   test_phone=${CFG[PHONE]:-}
