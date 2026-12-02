@@ -83,7 +83,7 @@ DEDUP_FILE=""
 DEDUP_SECONDS=${SA_ALERT_DEDUPE_SECONDS:-900}
 if [[ "$DEDUP_SECONDS" =~ ^[0-9]{1,6}$ ]] && (( 10#$DEDUP_SECONDS <= 604800 )) &&
    (( EUID == 0 )) && command -v sha256sum >/dev/null 2>&1; then
-  DEDUP_DIR=${SA_ALERT_STATE_DIR:-/run/stackalign-alerts}
+  DEDUP_DIR=/run/stackalign-alerts
   if [[ ! -e "$DEDUP_DIR" ]]; then
     mkdir -m 0700 -- "$DEDUP_DIR" 2>/dev/null || true
   fi
