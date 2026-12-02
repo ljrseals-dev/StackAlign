@@ -5,13 +5,13 @@
 # Repository: https://github.com/ljrseals-dev/StackAlign
 # lib/watchtower.sh -- advisory audit. Observes and scores; never changes anything.
 
-. "$(dirname "\${BASH_SOURCE[0]}")/common.sh"
-: "\${SA_WATCHTOWER_QUEUE:=/var/lib/stackalign/watchtower-queue.jsonl}"
+. "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+: "${SA_WATCHTOWER_QUEUE:=/var/lib/stackalign/watchtower-queue.jsonl}"
 
 _sa_json_escape() {
     local s="$1"
-    s="\${s//\\/\\\\}"; s="\${s//\"/\\\"}"
-    s="\${s//$'\n'/\\n}"; s="\${s//$'\r'/\\r}"; s="\${s//$'\t'/\\t}"
+    s="${s//\\/\\\\}"; s="${s//\"/\\\"}"
+    s="${s//$'\n'/\\n}"; s="${s//$'\r'/\\r}"; s="${s//$'\t'/\\t}"
     printf '%s' "$s"
 }
 _sa_emit_finding() {
@@ -24,7 +24,7 @@ _sa_emit_finding() {
         log "WARNING: Watchtower external alert delivery failed for $component"
 }
 sa_watchtower_scan() {
-    local root="\${1:-.}"
+    local root="${1:-.}"
     mkdir -p "$(dirname "$SA_WATCHTOWER_QUEUE")" || return 1
     : > "$SA_WATCHTOWER_QUEUE"
     log "Watchtower: scanning $root"
