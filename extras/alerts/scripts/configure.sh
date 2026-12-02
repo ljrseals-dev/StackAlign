@@ -40,8 +40,8 @@ while (($#)); do
   *) echo "Unknown option: $1" >&2; usage >&2; exit 2;;
  esac
 done
-(( CLEAR_EMAIL == 0 || -z "$EMAIL" )) || { echo "Use either --email or --clear-email, not both." >&2; exit 2; }
-(( CLEAR_PHONE == 0 || -z "$PHONE" )) || { echo "Use either --phone or --clear-phone, not both." >&2; exit 2; }
+(( CLEAR_EMAIL == 0 )) || [[ -z "$EMAIL" ]] || { echo "Use either --email or --clear-email, not both." >&2; exit 2; }
+(( CLEAR_PHONE == 0 )) || [[ -z "$PHONE" ]] || { echo "Use either --phone or --clear-phone, not both." >&2; exit 2; }
 [[ "$EMAIL" == "" || ( ${#EMAIL} -le 254 && "$EMAIL" =~ ^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$ ) ]] || { echo "Invalid email." >&2; exit 2; }
 [[ "$PHONE" == "" || "$PHONE" =~ ^\+[1-9][0-9]{7,14}$ ]] || { echo "Phone must use E.164 format." >&2; exit 2; }
 [[ "$CHANNELS" == "" || "$CHANNELS" =~ ^(email|sms|email,sms|sms,email|none)$ ]] || { echo "Invalid channels." >&2; exit 2; }
