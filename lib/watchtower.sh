@@ -11,15 +11,19 @@
 
 _sa_json_escape() {
     local s="$1"
-    s="${s//\\/\\\\}"; s="${s//\"/\\\"}"
-    s="${s//$'\n'/\\n}"; s="${s//$'\r'/\\r}"; s="${s//$'\t'/\\t}"
+    s="${s//\\\\/\\\\\\\\}"; s="${s//\\"/\\\\"}"
+    s="${s//$'\\n'/\\\\n}"; s="${s//$'\\r'/\\\\r}"; s="${s//$'\\t'/\\\\t}"
     printf '%s' "$s"
 }
 
 _sa_emit_finding() {
-    printf '{"severity":"%s","component":"%s","message":"%s"}\n' \
-        "$(_sa_json_escape "$1")" "$(_sa_json_escape "$2")" "$(_sa_json_escape "$3")" \
+    local severity="$1" component="$2" message="$3" alert_severity=warning
+    printf '{"severity":"%s","component":"%s","message":"%s"}\\n' \
+        "$(_sa_json_escape "$severity")" "$(_sa_json_escape "$component")" "$(_sa_json_escape "$message")" \
         >> "$SA_WATCHTOWER_QUEUE"
+    case "$severity" in CRITICAL) alert_severity=critical;; HIGH) alert_severity=error;; MED|MEDIUM) alert_severity=warning;; *) alert_severity=info;; esac
+    sa_alert_emit "$alert_severity" watchtower "$component: $message" || \
+        log "WARNING: Watchtower external alert delivery failed for $component"
 }
 
 # Repo checks only (safe in CI; queue path must be writable).
