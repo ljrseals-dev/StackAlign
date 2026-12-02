@@ -55,7 +55,7 @@ CATEGORIES=${CFG[CATEGORIES]:-all}
 QUIET_HOURS=${CFG[QUIET_HOURS]:-none}
 
 # Validate persisted values too; configuration files may have been edited by hand.
-[[ "$EMAIL" == "" || "$EMAIL" =~ ^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$ ]] || { logger -t "$TAG" -p daemon.err -- "invalid email recipient in alert preferences"; FAILED=1; EMAIL=; }
+[[ "$EMAIL" == "" || ( ${#EMAIL} -le 254 && "$EMAIL" =~ ^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$ ) ]] || { logger -t "$TAG" -p daemon.err -- "invalid email recipient in alert preferences"; FAILED=1; EMAIL=; }
 [[ "$PHONE" == "" || "$PHONE" =~ ^\+[1-9][0-9]{7,14}$ ]] || { logger -t "$TAG" -p daemon.err -- "invalid SMS recipient in alert preferences"; FAILED=1; PHONE=; }
 [[ "$CHANNELS" =~ ^(email|sms|email,sms|sms,email|none)$ ]] || { logger -t "$TAG" -p daemon.err -- "invalid alert channel preference"; FAILED=1; CHANNELS=none; }
 case "$MIN_SEVERITY" in info|warning|error|critical) ;; *) logger -t "$TAG" -p daemon.err -- "invalid minimum severity preference; using warning"; MIN_SEVERITY=warning;; esac
@@ -145,10 +145,11 @@ fi
 
 if [[ ",$CHANNELS," == *,sms,* && -n "$PHONE" ]]; then
   twilio_mode=$(stat -c '%a' "$TWILIO_ENV" 2>/dev/null || echo invalid)
+  twilio_size=$(stat -c '%s' "$TWILIO_ENV" 2>/dev/null || echo 999999)
   if [[ ! -f "$TWILIO_ENV" || -L "$TWILIO_ENV" || ! -r "$TWILIO_ENV" ]] ||
      [[ "$(stat -c '%u' "$TWILIO_ENV" 2>/dev/null || echo invalid)" != 0 ]] ||
      [[ ! "$twilio_mode" =~ ^[0-7]{3}$ ]] ||
-     (( (8#$twilio_mode & 077) != 0 || (8#$twilio_mode & 0400) == 0 )); then
+     (( (8#$twilio_mode & 077) != 0 || (8#$twilio_mode & 0400) == 0 || twilio_size > 4096 )); then
     logger -t "$TAG" -p daemon.err -- "SMS credentials missing or not root-owned/private regular file"
     FAILED=1
   elif ! command -v curl >/dev/null 2>&1; then
