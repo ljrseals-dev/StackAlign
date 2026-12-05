@@ -6,7 +6,7 @@ Author: Lewis James Seals Jr.
 ## Scope
 
 This release channel distributes StackAlign's own CLI, shell libraries, installer,
-and release tarball. It does not build or redistribute replacement nginx, PHP,
+and release tarball, including a manual, operator-invoked CLI self-update. It does not build or redistribute replacement nginx, PHP,
 or MariaDB packages. Those remain DNF-managed packages from configured
 distribution and upstream repositories, with repository GPG verification and
 StackAlign's existing version pins.
