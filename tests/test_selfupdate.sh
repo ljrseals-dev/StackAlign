@@ -133,6 +133,14 @@ SA_VERSION=unknown
 check_rc "unknown installed version fails closed" 2 run_rc sa_selfupdate_check 1.2.4
 SA_VERSION=1.2.2
 
+# CLI contract: self-update is dry-run by default and apply requires both arguments.
+cli_out=$(bash "$ROOT/bin/stackalign" update self 1.2.4 2>"$T/cli.err")
+cli_rc=$?
+check_rc "CLI self-update defaults to read-only check" 0 "$cli_rc"
+case "$cli_out" in *"re-run with --apply"*) check_eq "CLI advertises explicit apply step" yes yes ;; *) check_eq "CLI advertises explicit apply step" yes no ;; esac
+check_rc "CLI apply without artifact directory is usage error" 64 run_rc bash "$ROOT/bin/stackalign" update self 1.2.4 --apply
+check_rc "CLI rejects missing candidate version" 64 run_rc bash "$ROOT/bin/stackalign" update self
+
 # Read-only fleet check: dnf is stubbed and every invocation is recorded.
 cat > "$T/bin/dnf" <<'DNF'
 #!/usr/bin/env bash
