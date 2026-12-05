@@ -257,6 +257,41 @@ prepare_install
 check_rc "archive containing symlink is rejected" 1 apply_rc "$T/symlink-archive"
 check_eq "symlink archive cannot replace live install" yes "$([ -f "$SA_INSTALL_DIR/lib/old.txt" ] && echo yes || echo no)"
 
+# A new CLI that fails its post-install self-test must restore the previous tree.
+make_bundle "$T/bad-selftest" "$EXPIRY"
+cat > "$T/bad-selftest/tree/$BASE/bin/stackalign" <<'BAD'
+#!/usr/bin/env bash
+exit 1
+BAD
+chmod 755 "$T/bad-selftest/tree/$BASE/bin/stackalign"
+tar -czf "$T/bad-selftest/$ARTIFACT" -C "$T/bad-selftest/tree" "$BASE"
+{ printf '# expires: %s\\n' "$EXPIRY"; sha256sum "$T/bad-selftest/$ARTIFACT"; } > "$T/bad-selftest/SHA256SUMS"
+gpg --batch --yes --quiet --pinentry-mode loopback --passphrase '' --local-user "$FPR" \\
+    --detach-sign --output "$T/bad-selftest/SHA256SUMS.sig" "$T/bad-selftest/SHA256SUMS"
+prepare_install
+check_rc "failed new CLI self-test reports failure" 1 apply_rc "$T/bad-selftest"
+check_eq "failed self-test restores previous executable" yes "$([ -f "$SA_INSTALL_DIR/lib/old.txt" ] && echo yes || echo no)"
+check_eq "failed self-test does not leave new tree active" no "$([ -f "$SA_INSTALL_DIR/lib/fixture.txt" ] && echo yes || echo no)"
+
+# Missing or symlinked trust files and artifact files are rejected before mutation.
+make_bundle "$T/trust-file-check" "$EXPIRY"
+prepare_install
+mv "$T/trust-file-check/SHA256SUMS.sig" "$T/trust-file-check/SHA256SUMS.sig.real"
+ln -s "$T/trust-file-check/SHA256SUMS.sig.real" "$T/trust-file-check/SHA256SUMS.sig"
+check_rc "symlinked detached signature is rejected" 4 apply_rc "$T/trust-file-check"
+rm "$T/trust-file-check/SHA256SUMS.sig"
+mv "$T/trust-file-check/SHA256SUMS.sig.real" "$T/trust-file-check/SHA256SUMS.sig"
+prepare_install
+mv "$T/pinned.fpr" "$T/pinned.fpr.real"
+ln -s "$T/pinned.fpr.real" "$T/pinned.fpr"
+check_rc "symlinked trust fingerprint is rejected" 4 apply_rc "$T/trust-file-check"
+
+# An absent installation directory is not silently initialized or overwritten.
+prepare_install
+rm -rf "$SA_INSTALL_DIR"
+check_rc "missing installation root fails safely" 1 apply_rc "$T/valid"
+check_eq "missing installation root remains absent" no "$([ -e "$SA_INSTALL_DIR" ] && echo yes || echo no)"
+
 # A second application of the same version is a no-op and does not rewrite files.
 prepare_install
 SA_VERSION="$VER"
