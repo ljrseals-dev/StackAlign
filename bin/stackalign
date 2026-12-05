@@ -75,7 +75,7 @@ _sa_cmd_list() {
     doctor M1 'read-only host and drift inspection' \
     tune M2a 'sizing planner' \
     rollback M2a 'snapshot restore: rollback [--list] [--to <id>]' \
-    update M5 'update engine: check|plan|apply|pin|status' \
+    update M5 'update engine: check|plan|apply|self|pin|status' \
     site M3 'read-only vhost inventory/doctor; lifecycle actions gated' \
     db M3 'database status/list/user inventory/create; destructive drop blocked' \
     tls M3 'certificate status, client inventory, HTTP-01 plan, and scheduler preflight' \
@@ -104,7 +104,7 @@ _sa_cmd_help() {
     doctor) printf 'stackalign doctor  [M1]\n  read-only host and drift inspection\n' ;;
     tune) printf 'stackalign tune  [M2a]\n  sizing planner\n' ;;
     rollback) printf 'stackalign rollback  [M2a]\n  snapshot restore: rollback [--list] [--to <id>]\n' ;;
-    update) printf 'stackalign update  [M5]\n  update engine: check|plan|apply|pin|status\n' ;;
+    update) printf 'stackalign update  [M5]\n  update engine: check|plan|apply|self|pin|status\n' ;;
     site) printf 'stackalign site  [M3]\n  read-only vhost inventory/doctor; lifecycle actions gated\n' ;;
     db) printf 'stackalign db  [M3]\n  database status/list/user inventory/create; destructive drop blocked\n' ;;
     tls) printf 'stackalign tls  [M3]\n  status, clients, plan-issue (Certbot HTTP-01 only), and scheduler preflight\n' ;;
@@ -525,10 +525,30 @@ cmd_update() {
     plan)
       cmd_update_plan plan "$@"
       return $? ;;
-    check|pin|status)
+    check)
+      # Read-only: cached metadata only, no network, no changes.
+      source "$SA_ROOT/lib/selfupdate.sh"
+      sa_update_check_fleet
+      return $? ;;
+    self)
+      # Manual opt-in CLI self-update. Dry-run unless --apply is given.
+      _sa_parse "--apply" "$@"
+      { [ "${#POS[@]}" -ge 1 ] && [ "${#POS[@]}" -le 2 ]; } || \
+        _sa_die "usage: stackalign update self <version> [artifact-dir] [--apply]"
+      source "$SA_ROOT/lib/selfupdate.sh"
+      if [ "$APPLY" = 1 ] && [ "$PLAN_FLAG" = 0 ]; then
+        [ "${#POS[@]}" -eq 2 ] || _sa_die "--apply needs <version> <artifact-dir>"
+        sa_selfupdate_apply "${POS[0]}" "${POS[1]}"
+      else
+        [ "${#POS[@]}" -eq 1 ] || _sa_die "usage: stackalign update self <version> [--apply]"
+        sa_selfupdate_check "${POS[0]}"
+        echo "(re-run with --apply and an artifact directory to install)"
+      fi
+      return $? ;;
+    pin|status)
       echo "update $sub: not implemented" >&2; return 2 ;;
     *)
-      echo "usage: stackalign update check|plan|apply|pin|status" >&2; return 64 ;;
+      echo "usage: stackalign update check|plan|apply|self|pin|status" >&2; return 64 ;;
   esac
 }
 
