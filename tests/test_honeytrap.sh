@@ -30,6 +30,17 @@ test_install_creates_all_artifacts() {
     # Assert the installed jail artifact, not merely the source template.
     grep -q '^enabled = true$' "$FAIL2BAN_JAIL_DEST"
 }
+test_setup_warns_and_enables_ban_by_default() {
+    install_honeytrap >/dev/null
+    local guidance
+    guidance="$(honeytrap_credentials_help)"
+    # Default enforcement must be enabled, with explicit operator lockout guidance.
+    grep -q '^enabled = true$' "$FAIL2BAN_JAIL_DEST"
+    grep -q 'Automatic IP banning is ENABLED by default' <<<"$guidance"
+    grep -q 'Configure HONEYTRAP_BAN_IGNORE_IPS' <<<"$guidance"
+    grep -q 'console/recovery path' <<<"$guidance"
+    ! grep -q 'Automatic IP banning is DISABLED' <<<"$guidance"
+}
 test_install_sets_permissions() {
     install_honeytrap
     [[ "$(stat -c '%a' "$TRAP_FILE")" == 400 ]]
@@ -55,7 +66,7 @@ test_uninstall_removes_all_artifacts() {
 run() {
     setup
     local failed=0 test
-    for test in test_install_creates_all_artifacts test_install_sets_permissions test_install_preserves_existing_decoy test_status_reports_complete_install test_uninstall_removes_all_artifacts; do
+    for test in test_install_creates_all_artifacts test_setup_warns_and_enables_ban_by_default test_install_sets_permissions test_install_preserves_existing_decoy test_status_reports_complete_install test_uninstall_removes_all_artifacts; do
         if "$test"; then printf 'PASS %s\n' "$test"; else printf 'FAIL %s\n' "$test"; failed=1; fi
     done
     teardown
