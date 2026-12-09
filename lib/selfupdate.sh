@@ -51,7 +51,7 @@ _sa_su_path_chain() {
       perm=$((8#$mode))
       if (( (perm & 8#022) != 0 )); then
         # Sticky shared directories protect root-owned children from rename/unlink.
-        if (( i == last )) || [ "$kind" = file ] || (( (perm & 8#1000) == 0 )); then
+        if (( i == last )) || (( (perm & 8#1000) == 0 )); then
           return 1
         fi
       fi
