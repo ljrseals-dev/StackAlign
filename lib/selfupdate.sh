@@ -136,6 +136,7 @@ sa_selfupdate_apply() {
 
   _sa_su_trusted_path "$SA_TRUST_FPR_FILE" file && _sa_su_trusted_path "$SA_TRUST_KEYRING" file \
     || { echo "selfupdate: trust anchors must be root-owned, non-symlink and not group/world-writable" >&2; return 4; }
+  [ -d "$SA_INSTALL_DIR" ] || { echo "selfupdate: installation directory is missing: ${SA_INSTALL_DIR:-}" >&2; return 1; }
   _sa_su_safe_install_dir \
     || { echo "selfupdate: unsafe SA_INSTALL_DIR: ${SA_INSTALL_DIR:-}" >&2; return 64; }
 
