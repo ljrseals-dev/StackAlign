@@ -1,0 +1,47 @@
+name: StackAlign self-update path validation
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "**"
+    paths:
+      - "lib/selfupdate.sh"
+      - "tests/test_selfupdate.sh"
+      - "tests/test_selfupdate_paths.sh"
+      - ".github/workflows/selfupdate-path-validation.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "lib/selfupdate.sh"
+      - "tests/test_selfupdate.sh"
+      - "tests/test_selfupdate_paths.sh"
+      - ".github/workflows/selfupdate-path-validation.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stackalign-selfupdate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  self-update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v6
+      - name: Install verification tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gnupg shellcheck
+      - name: Check Bash syntax
+        run: bash -n lib/selfupdate.sh tests/test_selfupdate.sh tests/test_selfupdate_paths.sh
+      - name: Run focused ShellCheck
+        run: shellcheck -x -s bash -S warning lib/selfupdate.sh tests/test_selfupdate.sh tests/test_selfupdate_paths.sh
+      - name: Run signed release and installation tests
+        run: bash tests/test_selfupdate.sh
+      - name: Run path-chain security tests
+        run: bash tests/test_selfupdate_paths.sh

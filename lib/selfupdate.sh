@@ -16,10 +16,69 @@
 # Exit codes: 0 ok | 1 failure | 2 blocked | 4 signature/key | 5 checksum
 #             6 expired/missing metadata | 7 downgrade refused | 64 usage
 
+# Public default for callers that assemble the operator's manual download command.
 SA_RELEASE_BASE_DEFAULT="https://github.com/ljrseals-dev/StackAlign/releases/download"
+export SA_RELEASE_BASE_DEFAULT
 : "${SA_TRUST_FPR_FILE:=/etc/stackalign/release-signing.fpr}"
 : "${SA_TRUST_KEYRING:=/etc/stackalign/release-keyring.gpg}"
 : "${SA_INSTALL_DIR:=/opt/stackalign}"
+
+# Validate a path without resolving through symlinks. When root is the caller,
+# every component must be root-owned and not writable by group/other. A sticky,
+# root-owned shared directory (for example /tmp) is permitted as an ancestor only.
+_sa_su_path_chain() {
+  local p="${1:-}" kind="${2:-file}" current="/" component owner mode perm stat_out
+  local -a parts
+  [[ "$p" == /* && "$p" != *//* && "$p" != */ ]] || return 1
+  [[ ! "$p" =~ (^|/)\.\.?(/|$) ]] || return 1
+  IFS=/ read -r -a parts <<< "$p"
+
+  local last=$(("${#parts[@]}" - 1)) i
+  for ((i=1; i<=last; i++)); do
+    component="${parts[i]}"
+    [[ -n "$component" ]] || return 1
+    current="${current%/}/$component"
+    [ ! -L "$current" ] || return 1
+
+    if (( i == last )) && [ "$kind" = file ]; then
+      [ -f "$current" ] || return 1
+    else
+      [ -d "$current" ] || return 1
+    fi
+
+    if [ "$(id -u)" -eq 0 ]; then
+      stat_out=$(stat -c '%u %a' -- "$current") || return 1
+      read -r owner mode <<< "$stat_out"
+      [ "$owner" = 0 ] || return 1
+      perm=$((8#$mode))
+      if (( (perm & 8#022) != 0 )); then
+        # Sticky shared directories protect root-owned children from rename/unlink.
+        if (( i == last )) || (( (perm & 8#1000) == 0 )); then
+          return 1
+        fi
+      fi
+    fi
+  done
+}
+
+_sa_su_trusted_path() {
+  _sa_su_path_chain "${1:-}" "${2:-file}"
+}
+
+_sa_su_safe_install_dir() {
+  local d="${SA_INSTALL_DIR:-}"
+  [[ "$d" == /* && "$d" != "/" && "$d" != *//* && "$d" != */ ]] || return 1
+  [[ ! "$d" =~ (^|/)\.\.?(/|$) ]] || return 1
+
+  # Root must never be redirected to an arbitrary tree by an inherited env var.
+  if [ "$(id -u)" -eq 0 ]; then
+    case "$d" in
+      /opt/*|/usr/local/*) ;;
+      *) return 1 ;;
+    esac
+  fi
+  _sa_su_path_chain "$d" dir
+}
 
 _sa_su_valid_version() { [[ "${1:-}" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.+~-][A-Za-z0-9.]+)?$ ]]; }
 
@@ -76,6 +135,12 @@ sa_selfupdate_apply() {
   local f; for f in "$tarball" "$sums" "$sig" "$SA_TRUST_FPR_FILE" "$SA_TRUST_KEYRING"; do
     [ -f "$f" ] && [ ! -L "$f" ] || { echo "selfupdate: missing or non-regular file: $f" >&2; return 4; }
   done
+
+  _sa_su_trusted_path "$SA_TRUST_FPR_FILE" file && _sa_su_trusted_path "$SA_TRUST_KEYRING" file \
+    || { echo "selfupdate: trust anchors must be root-owned, non-symlink and not group/world-writable" >&2; return 4; }
+  [ -d "$SA_INSTALL_DIR" ] || { echo "selfupdate: installation directory is missing: ${SA_INSTALL_DIR:-}" >&2; return 1; }
+  _sa_su_safe_install_dir \
+    || { echo "selfupdate: unsafe SA_INSTALL_DIR: ${SA_INSTALL_DIR:-}" >&2; return 64; }
 
   # Never downgrade.
   sa_selfupdate_check "$ver" >/dev/null || { local r=$?; [ "$r" -eq 0 ] || return "$r"; }

@@ -21,7 +21,18 @@ source "$ROOT/lib/selfupdate.sh"
 failures=0
 checks=0
 check_rc() {
-    local name=$1 expected=$2 actual=$3
+    local name=$1 expected=$2 actual runner
+    shift 2
+    case "${1:-}" in
+        run_rc|apply_rc)
+            runner=$1
+            shift
+            actual=$("$runner" "$@")
+            ;;
+        *)
+            actual="${1:-}"
+            ;;
+    esac
     checks=$((checks + 1))
     if [ "$actual" -eq "$expected" ]; then
         printf 'PASS %s\n' "$name"
