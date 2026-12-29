@@ -51,13 +51,13 @@ export SSHD_CONFIG="$tmp/sshd_config"
 export AUDIT_RULES_DIR="$tmp/etc/audit/rules.d"
 export AUDIT_RULES_FILE="$tmp/etc/audit/audit.rules"
 
-"$ROOT/security/audit-firewall.sh" >/dev/null
-"$ROOT/security/validate-ssh.sh" >/dev/null
-"$ROOT/security/audit-auditd.sh" >/dev/null
+bash "$ROOT/security/audit-firewall.sh" >/dev/null
+bash "$ROOT/security/validate-ssh.sh" >/dev/null
+bash "$ROOT/security/audit-auditd.sh" >/dev/null
 
 # Negative tests: each auditor must reject missing evidence without mutation.
 if PATH="$tmp/bin:/usr/bin:/bin" env -u AUDIT_RULES_DIR AUDIT_RULES_DIR="$tmp/missing" \
-    AUDIT_RULES_FILE="$tmp/missing.rules" "$ROOT/security/audit-auditd.sh" >/dev/null 2>&1; then
+    AUDIT_RULES_FILE="$tmp/missing.rules" bash "$ROOT/security/audit-auditd.sh" >/dev/null 2>&1; then
     echo "FAIL: auditd audit accepted missing persistent-rule evidence" >&2
     exit 1
 else
