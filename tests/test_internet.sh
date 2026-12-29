@@ -52,8 +52,8 @@ XDG_CONFIG_HOME=relative sa_internet_config_path >/dev/null 2>&1; rc=$?
 # A final symlink, symlinked parent, or directory must not redirect the atomic publish.
 mkdir -p "$T/outside"
 ln -s "$T/outside" "$XDG_CONFIG_HOME/stackalign/publish-target"
-printf 'version=2\n' > "$T/publish.tmp"
-rc=0; sa_internet_publish_config "$T/publish.tmp" "$XDG_CONFIG_HOME/stackalign/publish-target" >/dev/null 2>&1 || rc=$?
+printf 'version=2\n' > "$XDG_CONFIG_HOME/stackalign/publish.tmp"
+rc=0; sa_internet_publish_config "$XDG_CONFIG_HOME/stackalign/publish.tmp" "$XDG_CONFIG_HOME/stackalign/publish-target" >/dev/null 2>&1 || rc=$?
 [ "$rc" -ne 0 ] && [ -L "$XDG_CONFIG_HOME/stackalign/publish-target" ] && [ -z "$(find "$T/outside" -mindepth 1 -maxdepth 1 -print -quit)" ] && ok "refuses symlink-to-directory publish target" || bad "symlink-to-directory publish target"
 rm "$XDG_CONFIG_HOME/stackalign/publish-target"
 rm -rf "$XDG_CONFIG_HOME/stackalign"
