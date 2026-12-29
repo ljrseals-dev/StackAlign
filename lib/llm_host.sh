@@ -39,7 +39,7 @@ sa_llm_host_status() {
   chmod 600 "$tmp"
   if curl --silent --show-error --fail --connect-timeout 2 --max-time 5 \
       --max-filesize 1048576 --max-redirs 0 --output "$tmp" "$host/api/tags"; then
-    if python3 - "$tmp" <<'PY'
+    if python3 -I - "$tmp" <<'PY'
 import json, re, sys
 try:
     with open(sys.argv[1], encoding="utf-8") as stream:
