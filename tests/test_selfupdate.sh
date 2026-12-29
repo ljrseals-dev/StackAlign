@@ -11,7 +11,14 @@ set -uo pipefail
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 T=$(mktemp -d)
-trap 'rm -rf -- "$T"' EXIT
+cleanup_test_artifacts() {
+    rm -rf -- "$T"
+    case "${SA_INSTALL_DIR:-}" in
+        /opt/stackalign-selfupdate-test-*)
+            rm -rf -- "$SA_INSTALL_DIR" "$SA_INSTALL_DIR.prev" "$SA_INSTALL_DIR.new" "$SA_INSTALL_DIR.old" ;;
+    esac
+}
+trap cleanup_test_artifacts EXIT
 mkdir -p "$T/bin" "$T/gpg"
 chmod 700 "$T/gpg"
 export GNUPGHOME="$T/gpg"
@@ -95,7 +102,11 @@ make_bundle() {
         --local-user "$signer" --detach-sign --output "$dir/SHA256SUMS.sig" "$dir/SHA256SUMS"
 }
 prepare_install() {
-    SA_INSTALL_DIR="$T/install"
+    if [ "$(/usr/bin/id -u)" -eq 0 ]; then
+        SA_INSTALL_DIR="/opt/stackalign-selfupdate-test-${BASHPID:-$}"
+    else
+        SA_INSTALL_DIR="$T/install"
+    fi
     export SA_INSTALL_DIR
     rm -rf -- "$SA_INSTALL_DIR" "$SA_INSTALL_DIR.prev" "$SA_INSTALL_DIR.new" "$SA_INSTALL_DIR.old"
     mkdir -p "$SA_INSTALL_DIR/bin" "$SA_INSTALL_DIR/lib"
@@ -110,6 +121,10 @@ OLD
     export SA_VERSION
     SA_TRUST_FPR_FILE="$T/pinned.fpr"
     SA_TRUST_KEYRING="$T/trusted.gpg"
+    rm -f -- "$SA_TRUST_FPR_FILE" "$SA_TRUST_KEYRING"
+    printf '%s\\n' "$FPR" > "$SA_TRUST_FPR_FILE"
+    gpg --batch --export "$FPR" > "$SA_TRUST_KEYRING"
+    chmod 600 "$SA_TRUST_FPR_FILE" "$SA_TRUST_KEYRING"
     export SA_TRUST_FPR_FILE SA_TRUST_KEYRING
 }
 apply_rc() {
