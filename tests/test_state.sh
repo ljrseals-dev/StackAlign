@@ -66,4 +66,14 @@ injection_id=$(sa_task_create health_check "literal'); DROP TABLE tasks;--")
 [[ $(sqlite3 "$SA_STATE_DB" 'SELECT count(*) FROM tasks;') -ge 3 ]]
 echo "state database and parent-directory permissions enforced for list, transition, and create"
 
+# CLI plan mode must not create the database; explicit --apply is required.
+CLI_DB="$TMP/state/cli-state.db"
+cli_plan=$(SA_STATE_DB="$CLI_DB" bash "$ROOT/bin/stackalign" state init)
+[[ "$cli_plan" == *"plan: initialize local SQLite database"* ]]
+[[ ! -e "$CLI_DB" ]]
+SA_STATE_DB="$CLI_DB" bash "$ROOT/bin/stackalign" state init --apply >/dev/null
+cli_id=$(SA_STATE_DB="$CLI_DB" bash "$ROOT/bin/stackalign" state task create health_check "CLI task fixture" --apply)
+[[ "$cli_id" =~ ^[0-9a-f-]{36}$ ]]
+SA_STATE_DB="$CLI_DB" bash "$ROOT/bin/stackalign" state task list | grep -q "$cli_id"
+
 echo "state database and task lifecycle tests: PASS"
