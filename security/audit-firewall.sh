@@ -27,7 +27,7 @@ while IFS= read -r zone; do
     [[ "$zone" != *[[:space:]]* ]] || continue
     zone_count=$((zone_count + 1))
     details=$(firewall-cmd --zone="$zone" --list-all 2>/dev/null) || insufficient "cannot inspect active zone '$zone'"
-    printf '%s\n' "$details" | grep -q "^zone: $zone$" || insufficient "unexpected response for zone '$zone'"
+    printf '%s\n' "$details" | awk -v zone="$zone" 'NR == 1 {exit ($1 == zone ? 0 : 1)}' || insufficient "unexpected response for zone '$zone'"
     printf '%s\n' "$details" | sed -n '1,12p'
 done < <(printf '%s\n' "$active_zones" | awk 'NF && $1 !~ /^interfaces:|^sources:|^services:|^ports:|^protocols:|^forward:/ {print $1}')
 
