@@ -115,6 +115,7 @@ OLD
 apply_rc() {
     local dir=$1 version=${2:-$VER} yes=${3:-1} rc=0
     YES=$yes sa_selfupdate_apply "$version" "$dir" >"$T/stdout" 2>"$T/stderr" || rc=$?
+    if [ "$rc" -eq 4 ]; then cat "$T/stderr" >&2; fi
     printf '%s' "$rc"
 }
 
