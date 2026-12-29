@@ -193,10 +193,12 @@ sa_internet_setup() {
 }
 
 sa_internet_show_saved_plan() {
-  local config dir owner dir_owner perms version="" purpose="" dns_provider="" public_ingress="" admin_access="" domain="" ip="" key value
+  local config dir owner dir_owner dir_real perms version="" purpose="" dns_provider="" public_ingress="" admin_access="" domain="" ip="" key value
   config=$(sa_internet_config_path) || { sa_internet_die "XDG_CONFIG_HOME must be absolute, or HOME must be set"; return 1; }
   dir=${config%/*}
   [[ -d $dir && ! -L $dir && -f $config && ! -L $config ]] || { sa_internet_die "saved setup is missing or is not a regular file in a real directory"; return 1; }
+  dir_real=$(/usr/bin/realpath -e -- "$dir" 2>/dev/null) || return 1
+  [[ $dir_real == "$dir" ]] || { sa_internet_die "saved setup parent path contains a symlink or non-canonical component"; return 1; }
   owner=$(stat -c %u -- "$config") || return 1
   [[ $owner == "$EUID" ]] || { sa_internet_die "saved setup is not owned by the current user"; return 1; }
   dir_owner=$(stat -c %u -- "$dir") || return 1
