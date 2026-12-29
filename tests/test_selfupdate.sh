@@ -89,7 +89,7 @@ make_bundle() {
     tar -czf "$dir/$ARTIFACT" -C "$dir/tree" "$BASE"
     {
         printf '# expires: %s\n' "$expiry"
-        sha256sum "$dir/$ARTIFACT"
+        (cd "$dir" && sha256sum -- "$ARTIFACT")
     } > "$dir/SHA256SUMS"
     gpg --batch --yes --quiet --pinentry-mode loopback --passphrase '' \
         --local-user "$signer" --detach-sign --output "$dir/SHA256SUMS.sig" "$dir/SHA256SUMS"
@@ -180,7 +180,7 @@ check_eq "previous install is retained" yes "$([ -f "$SA_INSTALL_DIR.prev/lib/ol
 
 # Verification failures must happen before the installation tree changes.
 assert_unchanged() {
-    local label=$1 dir=$2 expected=$3
+    local label=$1 expected=$2 dir=$3
     prepare_install
     local before
     before=$(sha256sum "$SA_INSTALL_DIR/lib/old.txt" | awk '{print $1}')
@@ -258,7 +258,7 @@ mkdir -p "$T/linktree/$BASE/bin" "$T/linktree/$BASE/lib"
 cp "$T/symlink-archive/tree/$BASE/bin/stackalign" "$T/linktree/$BASE/bin/stackalign"
 ln -s /etc/passwd "$T/linktree/$BASE/lib/escape"
 tar -czf "$T/symlink-archive/$ARTIFACT" -C "$T/linktree" "$BASE"
-{ printf '# expires: %s\n' "$EXPIRY"; sha256sum "$T/symlink-archive/$ARTIFACT"; } > "$T/symlink-archive/SHA256SUMS"
+{ printf '# expires: %s\n' "$EXPIRY"; (cd "$T/symlink-archive" && sha256sum -- "$ARTIFACT"); } > "$T/symlink-archive/SHA256SUMS"
 gpg --batch --yes --quiet --pinentry-mode loopback --passphrase '' --local-user "$FPR" \
     --detach-sign --output "$T/symlink-archive/SHA256SUMS.sig" "$T/symlink-archive/SHA256SUMS"
 prepare_install
@@ -273,7 +273,7 @@ exit 1
 BAD
 chmod 755 "$T/bad-selftest/tree/$BASE/bin/stackalign"
 tar -czf "$T/bad-selftest/$ARTIFACT" -C "$T/bad-selftest/tree" "$BASE"
-{ printf '# expires: %s\n' "$EXPIRY"; sha256sum "$T/bad-selftest/$ARTIFACT"; } > "$T/bad-selftest/SHA256SUMS"
+{ printf '# expires: %s\n' "$EXPIRY"; (cd "$T/bad-selftest" && sha256sum -- "$ARTIFACT"); } > "$T/bad-selftest/SHA256SUMS"
 gpg --batch --yes --quiet --pinentry-mode loopback --passphrase '' --local-user "$FPR" \
     --detach-sign --output "$T/bad-selftest/SHA256SUMS.sig" "$T/bad-selftest/SHA256SUMS"
 prepare_install
