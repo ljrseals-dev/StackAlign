@@ -175,7 +175,9 @@ sa_internet_setup() {
   dir=${config%/*}
   mkdir -p -- "$dir" || return 1
   [[ -d $dir && ! -L $dir ]] || { sa_internet_die "configuration directory must be a real directory, not a symlink"; return 1; }
-  local dir_owner
+  local dir_owner dir_real
+  dir_real=$(/usr/bin/realpath -e -- "$dir" 2>/dev/null) || return 1
+  [[ $dir_real == "$dir" ]] || { sa_internet_die "configuration directory path contains a symlink or non-canonical component"; return 1; }
   dir_owner=$(stat -c %u -- "$dir") || return 1
   [[ $dir_owner == "$EUID" ]] || { sa_internet_die "configuration directory is not owned by the current user"; return 1; }
   chmod 700 -- "$dir" || return 1
