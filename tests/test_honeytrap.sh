@@ -8,7 +8,7 @@ ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
 TMP=$(mktemp -d)
 trap 'rm -rf -- "$TMP"' EXIT
 export MOCK_SYSTEM=1 SA_ROOT="$ROOT"
-export TRAP_DIR="$TMP/etc/stackalign/traps" TRAP_FILE="$TMP/etc/stackalign/traps/root_ssh_backup.key"
+TRAP_DIR="$TMP/etc/stackalign/traps"; TRAP_FILE="$TMP/etc/stackalign/traps/root_ssh_backup.key"
 export TRIGGER_SCRIPT="$TMP/usr/local/sbin/stackalign-honeytrap-trigger.sh"
 export AUDIT_RULE_DEST="$TMP/etc/audit/rules.d/stackalign-honeytrap.rules"
 export AUDIT_PLUGIN_DEST="$TMP/etc/audit/plugins.d/stackalign-honeytrap.conf"
@@ -23,20 +23,19 @@ grep -q 'NOT A PRIVATE KEY' "$TRAP_FILE"
 grep -q '^enabled = false$' "$FAIL2BAN_JAIL_DEST"
 [[ $(stat -c %a "$TRAP_FILE") == 400 ]]
 [[ $(stat -c %a "$TRIGGER_SCRIPT") == 700 ]]
-grep -q 'NOT loaded, enabled, restarted' <(install_honeytrap 2>&1) || true
 status_honeytrap
 
 # Existing non-identical decoys are never overwritten.
 mkdir -p "$TMP/other/traps"
 printf 'operator-owned file\n' > "$TMP/other/traps/decoy"
-export TRAP_DIR="$TMP/other/traps" TRAP_FILE="$TMP/other/traps/decoy"
+TRAP_DIR="$TMP/other/traps"; TRAP_FILE="$TMP/other/traps/decoy"
 if install_honeytrap >/dev/null 2>&1; then echo "FAIL: existing decoy overwritten" >&2; exit 1; fi
 grep -q 'operator-owned file' "$TRAP_FILE"
 
 # Symlinked parent paths fail before staging outside the intended tree.
 mkdir -p "$TMP/outside"
 ln -s "$TMP/outside" "$TMP/linked"
-export TRAP_DIR="$TMP/linked/traps" TRAP_FILE="$TMP/linked/traps/root_ssh_backup.key"
+TRAP_DIR="$TMP/linked/traps"; TRAP_FILE="$TMP/linked/traps/root_ssh_backup.key"
 if install_honeytrap >/dev/null 2>&1; then echo "FAIL: symlinked trap parent accepted" >&2; exit 1; fi
 [[ -z "$(find "$TMP/outside" -mindepth 1 -print -quit)" ]]
 
