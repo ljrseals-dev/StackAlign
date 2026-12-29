@@ -9,7 +9,7 @@ CLI="$ROOT/bin/stackalign"
 TMP=$(mktemp -d); trap 'rm -rf -- "$TMP"' EXIT
 help=$(bash "$CLI" help honeytrap)
 grep -q 'install' <<<"$help"
-grep -q 'disabled' <<<"$help"
+grep -q 'blocked' <<<"$help"
 guidance=$(bash "$CLI" honeytrap credentials)
 grep -q 'Automatic IP banning is DISABLED by default' <<<"$guidance"
 
