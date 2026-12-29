@@ -132,7 +132,7 @@ install_desktop_honeytrap() {
   _honeytrap_require_root || return 1
   _honeytrap_paths_validate || return 1
   _honeytrap_prepare_dir "$TRAP_DIR" || return 1
-  local rules plugin spec dir key perm count=0 canonical tmp
+  local rules plugin spec dir key perm count=0 canonical
   rules=$(/usr/bin/mktemp "$TRAP_DIR/.desktop-rules.XXXXXX") || return 1
   : > "$rules"
   for spec in "$HONEYTRAP_X11_DIR:stackalign_desktop_honeytrap:wa" "$HONEYTRAP_MODELS_DIR:stackalign_model_tamper:wa" "$HONEYTRAP_UPLOADS_DIR:stackalign_upload_drop:w" "$HONEYTRAP_SENSES_DIR:stackalign_senses_tamper:wa"; do
@@ -163,7 +163,7 @@ uninstall_desktop_honeytrap() {
   return 2
 }
 status_honeytrap() {
-  local missing=0 path jail
+  local missing=0 path
   for path in "$TRAP_FILE" "$TRIGGER_SCRIPT" "$AUDIT_RULE_DEST" "$AUDIT_PLUGIN_DEST" "$FAIL2BAN_FILTER_DEST" "$FAIL2BAN_JAIL_DEST"; do
     if [[ -f $path && ! -L $path ]]; then printf '[STAGED] %s\n' "$path"; else printf '[MISSING] %s\n' "$path"; missing=1; fi
   done
