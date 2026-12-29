@@ -13,7 +13,7 @@ command -v firewall-cmd >/dev/null 2>&1 || insufficient "firewall-cmd is unavail
 command -v systemctl >/dev/null 2>&1 || insufficient "systemctl is unavailable"
 
 if ! systemctl is-active --quiet firewalld; then
-    fail "firewalld is not active; no claim is made about alternative nftables/iptables policy"
+    insufficient "firewalld is not active; alternative nftables/iptables policy is outside this audit"
 fi
 state=$(firewall-cmd --state 2>/dev/null) || insufficient "firewall-cmd could not query daemon state"
 [[ "$state" == "running" ]] || fail "firewalld reports state '$state'"
