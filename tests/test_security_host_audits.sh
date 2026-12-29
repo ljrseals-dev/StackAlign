@@ -13,7 +13,10 @@ mkdir -p "$tmp/bin" "$tmp/etc/audit/rules.d"
 cat >"$tmp/bin/systemctl" <<'MOCK'
 #!/usr/bin/env bash
 case "$*" in
-  "is-active --quiet firewalld"|"is-enabled --quiet auditd"|"is-active --quiet auditd") exit 0 ;;
+  "is-active --quiet firewalld")
+    [[ "${MOCK_FIREWALL_INACTIVE:-0}" == 1 ]] && exit 1
+    exit 0 ;;
+  "is-enabled --quiet auditd"|"is-active --quiet auditd") exit 0 ;;
   *) printf 'unexpected systemctl invocation: %s\n' "$*" >&2; exit 90 ;;
 esac
 MOCK
@@ -58,6 +61,14 @@ export AUDIT_RULES_FILE="$tmp/etc/audit/audit.rules"
 
 bash "$ROOT/security/audit-firewall.sh" >/dev/null
 bash "$ROOT/security/validate-ssh.sh" >/dev/null
+
+if MOCK_FIREWALL_INACTIVE=1 bash "$ROOT/security/audit-firewall.sh" >/dev/null 2>&1; then
+    echo "FAIL: firewall audit accepted inactive firewalld without another backend profile" >&2
+    exit 1
+else
+    rc=$?
+    [[ "$rc" -eq 2 ]] || { echo "FAIL: expected firewall insufficient-evidence exit 2, got $rc" >&2; exit 1; }
+fi
 bash "$ROOT/security/audit-auditd.sh" >/dev/null
 
 # Negative tests: each auditor must reject missing evidence without mutation.
