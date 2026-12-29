@@ -40,12 +40,35 @@ sa_selfupdate_check() {
   echo "selfupdate: $cand is newer; run: stackalign update self $cand --apply"
 }
 
+# Parse os-release as data. Never source a host-controlled file.
+_sa_update_os_release_label() {
+  local file=${1:-/etc/os-release} line value name="?" version="?"
+  [ -r "$file" ] || { printf '%s %s' "$name" "$version"; return 0; }
+  while IFS= read -r line || [ -n "$line" ]; do
+    case "$line" in
+      NAME=*)
+        value=${line#NAME=}
+        value=${value#\"}; value=${value%\"}
+        value=${value#\'}; value=${value%\'}
+        name=$(printf '%s' "$value" | LC_ALL=C tr -cd '[:alnum:] ._()+-')
+        ;;
+      VERSION_ID=*)
+        value=${line#VERSION_ID=}
+        value=${value#\"}; value=${value%\"}
+        value=${value#\'}; value=${value%\'}
+        version=$(printf '%s' "$value" | LC_ALL=C tr -cd '[:alnum:] ._()+-')
+        ;;
+    esac
+  done < "$file"
+  printf '%s %s' "${name:-?}" "${version:-?}"
+}
+
 # --- read-only: list upgradeable packages across enabled repos (all EL distros) --
 # Uses cached metadata only (-C) so it never refreshes repos or reaches the network.
 sa_update_check_fleet() {
   command -v dnf >/dev/null 2>&1 || { echo "update check: dnf not found" >&2; return 1; }
-  local rel="unknown"
-  [ -r /etc/os-release ] && rel=$(. /etc/os-release && printf '%s %s' "${NAME:-?}" "${VERSION_ID:-?}")
+  local rel
+  rel=$(_sa_update_os_release_label /etc/os-release)
   echo "=== UPDATE CHECK: $rel (read-only, cached metadata, no changes) ==="
   echo "-- enabled repositories --"
   dnf -C -q repolist --enabled 2>/dev/null || echo "  (no cached repo metadata; run dnf makecache yourself)"
