@@ -50,7 +50,7 @@ _honeytrap_safe_path() {
 _honeytrap_prepare_dir() {
   local dir=$1 canonical owner mode perm
   _honeytrap_safe_path "$dir" || { _honeytrap_die "non-canonical or symlinked directory path: $dir"; return 1; }
-  if [[ ! -e $dir ]]; then /usr/bin/mkdir -p -m 0700 -- "$dir" || return 1; fi
+  if [[ ! -e $dir ]]; then /usr/bin/install -d -m 0700 -- "$dir" || return 1; fi
   [[ -d $dir && ! -L $dir ]] || { _honeytrap_die "directory is not a real directory: $dir"; return 1; }
   canonical=$(/usr/bin/realpath -e -- "$dir" 2>/dev/null) || return 1
   [[ $canonical == "$dir" ]] || { _honeytrap_die "directory ancestry contains a symlink: $dir"; return 1; }
