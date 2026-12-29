@@ -30,9 +30,9 @@ while [ "$#" -gt 0 ]; do
   case "$1" in --output) out=$2; shift 2 ;; *) shift ;; esac
 done
 if [[ ${OLLAMA_TEST_BAD_RESPONSE:-0} == 1 ]]; then
-  printf '%s\n' '{"models":[{"name":"\u001b[31mowned"}]}' > "$out"
+  printf '%s\n' '{"models":[{"name":"\u001b[31mowned","digest":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}]}' > "$out"
 else
-  printf '{"models":[{"name":"local-model:latest"}]}\n' > "$out"
+  printf '{"models":[{"name":"local-model:latest","digest":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}]}\n' > "$out"
 fi
 MOCK
 chmod 700 "$T/bin/"*
