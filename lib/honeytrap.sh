@@ -47,6 +47,19 @@ _honeytrap_safe_path() {
   canonical=$(/usr/bin/realpath -m -- "$path" 2>/dev/null) || return 1
   [[ $canonical == "$path" ]]
 }
+_honeytrap_root_chain_safe() {
+  local path=$1 current=/ part owner mode
+  local -a parts=()
+  IFS=/ read -r -a parts <<< "$path"
+  for part in "${parts[@]}"; do
+    [[ -n $part ]] || continue
+    current="${current%/}/$part"
+    [[ -d $current && ! -L $current ]] || { _honeytrap_die "path component is not a real directory: $current"; return 1; }
+    owner=$(/usr/bin/stat -c %u -- "$current") || return 1
+    mode=$(/usr/bin/stat -c %a -- "$current") || return 1
+    [[ $owner == 0 && $((8#$mode & 022)) -eq 0 ]] || { _honeytrap_die "path component must be root-owned and not group/world writable: $current"; return 1; }
+  done
+}
 _honeytrap_prepare_dir() {
   local dir=$1 canonical owner mode perm
   _honeytrap_safe_path "$dir" || { _honeytrap_die "non-canonical or symlinked directory path: $dir"; return 1; }
@@ -55,10 +68,10 @@ _honeytrap_prepare_dir() {
   canonical=$(/usr/bin/realpath -e -- "$dir" 2>/dev/null) || return 1
   [[ $canonical == "$dir" ]] || { _honeytrap_die "directory ancestry contains a symlink: $dir"; return 1; }
   if [[ ${MOCK_SYSTEM:-0} != 1 ]]; then
-    owner=$(/usr/bin/stat -c %u -- "$dir") || return 1
+    _honeytrap_root_chain_safe "$dir" || return 1
     mode=$(/usr/bin/stat -c %a -- "$dir") || return 1
     perm=$((8#$mode))
-    [[ $owner == 0 && $((perm & 022)) -eq 0 ]] || { _honeytrap_die "directory must be root-owned and not group/world writable: $dir"; return 1; }
+    [[ $((perm & 022)) -eq 0 ]] || { _honeytrap_die "directory must not be group/world writable: $dir"; return 1; }
   fi
 }
 _honeytrap_install_file() {
@@ -71,9 +84,7 @@ _honeytrap_install_file() {
   canonical=$(/usr/bin/realpath -e -- "$dir" 2>/dev/null) || return 1
   [[ $canonical == "$dir" ]] || { _honeytrap_die "destination parent ancestry contains a symlink: $dir"; return 1; }
   if [[ ${MOCK_SYSTEM:-0} != 1 ]]; then
-    owner=$(/usr/bin/stat -c %u -- "$dir") || return 1
-    actual_mode=$(/usr/bin/stat -c %a -- "$dir") || return 1
-    [[ $owner == 0 && $((8#$actual_mode & 022)) -eq 0 ]] || { _honeytrap_die "destination parent must be root-owned and not group/world writable: $dir"; return 1; }
+    _honeytrap_root_chain_safe "$dir" || return 1
   fi
   if [[ -e $dest || -L $dest ]]; then
     [[ -f $dest && ! -L $dest ]] || { _honeytrap_die "refusing symlink or non-regular destination: $dest"; return 1; }
