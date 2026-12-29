@@ -26,7 +26,7 @@ _sa_llm_model_valid() {
 
 sa_llm_host_status() {
   local host tmp rc
-  _sa_llm_host_endpoint >/dev/null || return $?
+  host=$(_sa_llm_host_endpoint) || return $?
   if ! command -v ollama >/dev/null 2>&1; then
     echo "ollama: NOT INSTALLED"
     echo "endpoint: $host"
@@ -79,7 +79,7 @@ sa_llm_host_models() {
 }
 
 sa_llm_host_pull() {
-  local model=$1 apply=${2:-0}
+  local model=$1 apply=${2:-0} host
   _sa_llm_model_valid "$model" || { echo "llm: invalid model identifier" >&2; return 64; }
   command -v ollama >/dev/null 2>&1 || { echo "llm: ollama is not installed; no download attempted" >&2; return 69; }
   host=$(_sa_llm_host_endpoint) || return $?
