@@ -24,6 +24,7 @@ grep -q '^enabled = false$' "$FAIL2BAN_JAIL_DEST"
 [[ $(stat -c %a "$TRAP_FILE") == 400 ]]
 [[ $(stat -c %a "$TRIGGER_SCRIPT") == 700 ]]
 status_honeytrap
+! grep -Eq 'systemctl|augenrules|fail2ban-client' "$ROOT/lib/honeytrap.sh"
 
 # Existing non-identical decoys are never overwritten.
 mkdir -p "$TMP/other/traps"
