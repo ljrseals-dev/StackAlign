@@ -22,8 +22,10 @@ enabled=$(awk '$1 == "enabled" {print $2}' <<<"$status")
 loaded=$(auditctl -l 2>/dev/null) || insufficient "cannot list loaded audit rules"
 [[ -n "$loaded" && "$loaded" != "No rules" ]] || fail "no loaded audit rules were reported"
 
+rules_dir=${AUDIT_RULES_DIR:-/etc/audit/rules.d}
+rules_file=${AUDIT_RULES_FILE:-/etc/audit/audit.rules}
 persistent_count=0
-for file in /etc/audit/rules.d/*.rules /etc/audit/audit.rules; do
+for file in "$rules_dir"/*.rules "$rules_file"; do
     [[ -f "$file" && -r "$file" ]] || continue
     count=$(grep -Ev '^[[:space:]]*(#|$)' "$file" | wc -l)
     persistent_count=$((persistent_count + count))
