@@ -61,7 +61,7 @@ _honeytrap_root_chain_safe() {
   done
 }
 _honeytrap_prepare_dir() {
-  local dir=$1 canonical owner mode perm
+  local dir=$1 canonical mode perm
   _honeytrap_safe_path "$dir" || { _honeytrap_die "non-canonical or symlinked directory path: $dir"; return 1; }
   if [[ ! -e $dir ]]; then /usr/bin/install -d -m 0700 -- "$dir" || return 1; fi
   [[ -d $dir && ! -L $dir ]] || { _honeytrap_die "directory is not a real directory: $dir"; return 1; }
