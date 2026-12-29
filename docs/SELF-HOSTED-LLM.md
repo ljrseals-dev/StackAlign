@@ -2,7 +2,7 @@
 
 **Status: local Ollama integration implemented; runtime installation and live-host validation remain operator-controlled.**
 
-StackAlign can discover a local Ollama runtime, inspect its model inventory, and request a model pull. It does not install Ollama, enable a system service, open a port, configure a firewall, or expose the inference API to the network.
+StackAlign can discover a local Ollama runtime, inspect its model inventory, and display a model-pull plan. Actual model downloads remain blocked until the command requires and verifies an expected SHA-256 digest. StackAlign does not install Ollama, enable a system service, open a port, configure a firewall, or expose the inference API to the network.
 
 ## 1. Install and start the runtime
 
