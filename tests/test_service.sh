@@ -67,9 +67,19 @@ sa_service_reload_safe nginx "$id" 2>/dev/null; rc=$?
 
 # A failed rollback must never be reported as a successful recovery.
 reset; id=$(sa_history_snapshot "$FAKE_CONF" t); touch "$FAKE_STATE/reload_fail"
-msg=$( ( sa_history_rollback() { return 1; }; sa_service_reload_safe nginx "$id" ) 2>&1 ); rc=$?
-{ [ "$rc" -eq 99 ] && [[ "$msg" == *"CRITICAL: rollback failed"* ]] && [[ "$msg" != *"change NOT applied"* ]]; } \
-  && ok "rollback failure is critical and never reported as recovered" || bad "rollback failure is critical"
+rm -f "$T/continued-after-return"
+msg=$( (
+  sa_history_rollback() { return 1; }
+  wrapper() {
+    sa_service_reload_safe nginx "$id"
+    local inner_rc=$?
+    touch "$T/continued-after-return"
+    return "$inner_rc"
+  }
+  wrapper
+) 2>&1 ); rc=$?
+{ [ "$rc" -eq 99 ] && [ -f "$T/continued-after-return" ] && [[ "$msg" == *"CRITICAL: rollback failed"* ]] && [[ "$msg" != *"change NOT applied"* ]]; } \
+  && ok "rollback failure returns to caller and never reports recovery" || bad "rollback failure must return to caller"
 
 # A failed restart after a successful rollback is also critical.
 reset; id=$(sa_history_snapshot "$FAKE_CONF" t); touch "$FAKE_STATE/reload_fail" "$FAKE_STATE/restart_fail"
