@@ -103,12 +103,35 @@ sa_selfupdate_check() {
   echo "selfupdate: $cand is newer; run: stackalign update self $cand --apply"
 }
 
+# Parse os-release as data. Never source a host-controlled file.
+_sa_update_os_release_label() {
+  local file=${1:-/etc/os-release} line value name="?" version="?"
+  [ -r "$file" ] || { printf '%s %s' "$name" "$version"; return 0; }
+  while IFS= read -r line || [ -n "$line" ]; do
+    case "$line" in
+      NAME=*)
+        value=${line#NAME=}
+        value=${value#\"}; value=${value%\"}
+        value=${value#\'}; value=${value%\'}
+        name=$(printf '%s' "$value" | LC_ALL=C tr -cd '[:alnum:] ._()+-')
+        ;;
+      VERSION_ID=*)
+        value=${line#VERSION_ID=}
+        value=${value#\"}; value=${value%\"}
+        value=${value#\'}; value=${value%\'}
+        version=$(printf '%s' "$value" | LC_ALL=C tr -cd '[:alnum:] ._()+-')
+        ;;
+    esac
+  done < "$file"
+  printf '%s %s' "${name:-?}" "${version:-?}"
+}
+
 # --- read-only: list upgradeable packages across enabled repos (all EL distros) --
 # Uses cached metadata only (-C) so it never refreshes repos or reaches the network.
 sa_update_check_fleet() {
   command -v dnf >/dev/null 2>&1 || { echo "update check: dnf not found" >&2; return 1; }
   local rel="unknown"
-  [ -r /etc/os-release ] && rel=$(. /etc/os-release && printf '%s %s' "${NAME:-?}" "${VERSION_ID:-?}")
+  rel=$(_sa_update_os_release_label /etc/os-release)
   echo "=== UPDATE CHECK: $rel (read-only, cached metadata, no changes) ==="
   echo "-- enabled repositories --"
   dnf -C -q repolist --enabled 2>/dev/null || echo "  (no cached repo metadata; run dnf makecache yourself)"
@@ -169,6 +192,9 @@ sa_selfupdate_apply() {
   [ "$(grep -c '^# expires: ' "$sums")" -eq 1 ] || { echo "selfupdate: missing or duplicate expiry metadata" >&2; return 6; }
   local exp now; exp=$(sed -n 's/^# expires: //p' "$sums")
   [[ "$exp" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]] || { echo "selfupdate: malformed expiry" >&2; return 6; }
+  local parsed_exp
+  parsed_exp=$(date -u -d "$exp" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null) || { echo "selfupdate: invalid calendar expiry" >&2; return 6; }
+  [[ "$parsed_exp" == "$exp" ]] || { echo "selfupdate: invalid calendar expiry" >&2; return 6; }
   now=$(date -u +%Y-%m-%dT%H:%M:%SZ)
   [[ "$now" < "$exp" ]] || { echo "selfupdate: signed metadata expired" >&2; return 6; }
 
@@ -182,7 +208,7 @@ sa_selfupdate_apply() {
 
   # Stage, show what would change, require explicit confirmation.
   local stage; stage=$(mktemp -d) || return 1
-  trap 'rm -rf -- "$stage"' RETURN
+  trap '[[ -n ${stage:-} ]] && rm -rf -- "$stage"' RETURN
   tar -xzf "$tarball" -C "$stage" --no-same-owner --no-same-permissions || { echo "selfupdate: extract failed" >&2; return 1; }
   local top; top=$(find "$stage" -mindepth 1 -maxdepth 1 -type d | head -n1)
   [ -n "$top" ] && [ -x "$top/bin/stackalign" ] || { echo "selfupdate: unexpected tarball layout" >&2; return 1; }
