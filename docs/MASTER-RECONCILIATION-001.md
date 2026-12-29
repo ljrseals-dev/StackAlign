@@ -77,3 +77,26 @@ No new authoritative manual is declared by this initial inventory.
 ## Safety hold
 
 Do not merge any PR based only on this inventory. Do not execute installer/apply, package-management, firewall, service, rollback, or host-mutating tests on the connected environment. PRs with failed, queued, or in-progress required checks remain ineligible for merge.
+
+## CI baseline failure diagnosis — 2026-12-29 UTC
+
+**Ground-truth main run:** [52420503549](https://github.com/ljrseals-dev/StackAlign/actions/runs/52420503549) on `eb101a30ba40c635a3de8d6eb67e2a5b81c7376e`.
+
+- Ubuntu `make test`: FAIL.
+- AlmaLinux 9 and CentOS Stream 9 unprivileged fixture test step: FAIL.
+- `make lint` passed on all three jobs.
+- Audit-harness Python and golden checks passed; experimental C++ build passed but remains non-gating.
+
+Decoded logs identify `tests/test_selfupdate.sh` as the failing suite. The observed failures include:
+1. Release fixture `SHA256SUMS` was generated with an absolute artifact path, while the updater correctly requires the artifact basename; the valid signed release therefore failed checksum-entry lookup (exit 5).
+2. `assert_unchanged` passed expected exit code and artifact directory in reverse order, so the test attempted integer comparisons against a path and reported usage exit 64.
+3. `sa_selfupdate_check` did not fail closed for an unknown installed version; it returned downgrade-refusal code 7 instead of blocked code 2.
+4. Expiry syntax validation accepted a structurally shaped but impossible calendar date.
+
+**Changes written to reconciliation branch (not yet verified):**
+- `c9a4bc58921e7ac3801d4fd6caf5b27ccaae6ca1`: unknown installed version now returns BLOCKED (2); signed expiry is parsed and round-tripped through GNU `date` before freshness comparison.
+- `4f334adae97ddaa86e4420638bb95e8481b44b2d`: test fixture writes a basename-relative checksum; helper argument order corrected.
+
+**Validation:** The GitHub Actions run for head `4f334adae97ddaa86e4420638bb95e8481b44b2d` is queued as run `52422359077` at the time of this update. These changes are WRITTEN — NOT YET COMPILED/RUN; no passing result is claimed.
+
+**PR #111 ShellCheck finding:** Its latest Ubuntu check failed `make lint` on ShellCheck SC2034 for unused `tmp_parent` in `lib/internet.sh`. The unused declaration and assignment were removed on that PR's own branch in commit `57d150c8f8475615ce8559572ade509b507e3763`; re-run CI is pending. No other PR #111 code has been changed by this narrow correction.
