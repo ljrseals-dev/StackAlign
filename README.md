@@ -20,7 +20,7 @@ StackAlign is an experimental project for EL-family Linux systems. It provides a
 
 | Area | Current state | Important limitation |
 |---|---|---|
-| CLI and host diagnostics | Version/help, read-only doctor, planning, and subsystem commands; doctor batches the optional FTP-daemon RPM probe into one bounded query | Some recognized commands remain stubs or explicitly gated; a timed-out/failed RPM probe is reported as skipped. |
+| CLI and host diagnostics | Version/help, read-only host doctor, repository doctor (`doctor --section repo [--json] [--strict]`), planning, and subsystem commands | Repository metadata reachability, GPG verification, journal hygiene, and repository backup checks remain explicitly SKIP; a timed-out/failed RPM probe is reported as skipped. |
 | EL9 LEMP bootstrap | Plan/apply path for distribution-packaged Nginx, MariaDB, and PHP-FPM | EL9 x86_64 scope; experimental and not production-validated. |
 | Hosting and vhosts | Read-only Nginx/Apache inventory and diagnostics; hosting plans | Site lifecycle and independent-tenant isolation remain gated. |
 | Database | Read-only inventory and guarded database creation | User grants and destructive drop are not implemented. |
