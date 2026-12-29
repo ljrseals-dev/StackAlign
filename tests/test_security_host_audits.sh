@@ -30,7 +30,12 @@ cat >"$tmp/bin/sshd" <<'MOCK'
 #!/usr/bin/env bash
 case "$1" in
   -t) exit 0 ;;
-  -T)\n    if [[ "${MOCK_SSH_WEAK:-0}" == 1 ]]; then\n      printf 'permitrootlogin yes\npasswordauthentication no\nkbdinteractiveauthentication no\n'\n    else\n      printf 'permitrootlogin no\npasswordauthentication no\nkbdinteractiveauthentication no\n'\n    fi ;;
+  -T)
+    if [[ "${MOCK_SSH_WEAK:-0}" == 1 ]]; then
+      printf 'permitrootlogin yes\npasswordauthentication no\nkbdinteractiveauthentication no\n'
+    else
+      printf 'permitrootlogin no\npasswordauthentication no\nkbdinteractiveauthentication no\n'
+    fi ;;
   *) exit 92 ;;
 esac
 MOCK
