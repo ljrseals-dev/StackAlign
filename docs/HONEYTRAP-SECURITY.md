@@ -28,7 +28,7 @@ stackalign honeytrap credentials
 ## File safety
 
 - Privileged destination paths are pinned to StackAlign's standard system locations; environment overrides are accepted only in isolated `MOCK_SYSTEM=1` tests.
-- Destination parents must be canonical, non-symlinked, root-owned, and not group/world writable.
+- Every existing destination ancestor must be canonical, non-symlinked, root-owned, and not group/world writable.
 - Writes use same-directory temporary files and atomic rename.
 - Existing non-identical files are never overwritten.
 - Automated removal is unavailable; do not delete staged files without separately reviewing their contents and backups.
