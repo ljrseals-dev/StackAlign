@@ -119,18 +119,18 @@ apply_rc() {
 }
 
 # Version syntax and comparison boundaries.
-check_rc "accepts stable semantic version" 0 run_rc _sa_su_valid_version 1.2.3
-check_rc "accepts prerelease/build suffix syntax" 0 run_rc _sa_su_valid_version 1.2.3-rc.1
-check_rc "rejects missing patch component" 1 run_rc _sa_su_valid_version 1.2
-check_rc "rejects shell metacharacters in version" 1 run_rc _sa_su_valid_version '1.2.3;touch'
-check_rc "rejects leading option-like version" 1 run_rc _sa_su_valid_version --help
+check_rc "accepts stable semantic version" 0 "$(run_rc _sa_su_valid_version 1.2.3)"
+check_rc "accepts prerelease/build suffix syntax" 0 "$(run_rc _sa_su_valid_version 1.2.3-rc.1)"
+check_rc "rejects missing patch component" 1 "$(run_rc _sa_su_valid_version 1.2)"
+check_rc "rejects shell metacharacters in version" 1 "$(run_rc _sa_su_valid_version '1.2.3;touch')"
+check_rc "rejects leading option-like version" 1 "$(run_rc _sa_su_valid_version --help)"
 SA_VERSION=1.2.3
-check_rc "same version is a no-op" 0 run_rc sa_selfupdate_check 1.2.3
-check_rc "older version is refused" 7 run_rc sa_selfupdate_check 1.2.2
-check_rc "newer version is offered without mutation" 0 run_rc sa_selfupdate_check 1.2.4
-check_rc "invalid candidate returns usage" 64 run_rc sa_selfupdate_check nope
+check_rc "same version is a no-op" 0 "$(run_rc sa_selfupdate_check 1.2.3)"
+check_rc "older version is refused" 7 "$(run_rc sa_selfupdate_check 1.2.2)"
+check_rc "newer version is offered without mutation" 0 "$(run_rc sa_selfupdate_check 1.2.4)"
+check_rc "invalid candidate returns usage" 64 "$(run_rc sa_selfupdate_check nope)"
 SA_VERSION=unknown
-check_rc "unknown installed version fails closed" 2 run_rc sa_selfupdate_check 1.2.4
+check_rc "unknown installed version fails closed" 2 "$(run_rc sa_selfupdate_check 1.2.4)"
 SA_VERSION=1.2.2
 
 # CLI contract: self-update is dry-run by default and apply requires both arguments.
@@ -138,8 +138,8 @@ cli_out=$(bash "$ROOT/bin/stackalign" update self 1.2.4 2>"$T/cli.err")
 cli_rc=$?
 check_rc "CLI self-update defaults to read-only check" 0 "$cli_rc"
 case "$cli_out" in *"re-run with --apply"*) check_eq "CLI advertises explicit apply step" yes yes ;; *) check_eq "CLI advertises explicit apply step" yes no ;; esac
-check_rc "CLI apply without artifact directory is usage error" 64 run_rc bash "$ROOT/bin/stackalign" update self 1.2.4 --apply
-check_rc "CLI rejects missing candidate version" 64 run_rc bash "$ROOT/bin/stackalign" update self
+check_rc "CLI apply without artifact directory is usage error" 64 "$(run_rc bash "$ROOT/bin/stackalign" update self 1.2.4 --apply)"
+check_rc "CLI rejects missing candidate version" 64 "$(run_rc bash "$ROOT/bin/stackalign" update self)"
 
 # Read-only fleet check: dnf is stubbed and every invocation is recorded.
 cat > "$T/bin/dnf" <<'DNF'
@@ -155,7 +155,7 @@ DNF
 chmod 755 "$T/bin/dnf"
 export DNF_CALLS="$T/dnf.calls"
 : > "$DNF_CALLS"
-check_rc "fleet check accepts dnf check-update status 100" 0 run_rc sa_update_check_fleet
+check_rc "fleet check accepts dnf check-update status 100" 0 "$(run_rc sa_update_check_fleet)"
 if grep -q -- '-C' "$DNF_CALLS" && ! grep -Eq '(^| )(-y|--refresh|upgrade|install)( |$)' "$DNF_CALLS"; then
     check_eq "fleet check uses cached read-only DNF arguments" yes yes
 else
@@ -168,13 +168,13 @@ printf '%s\n' "$*" >> "$DNF_CALLS"
 case "$*" in *"repolist"*) exit 0;; *"check-update"*) exit 42;; *) exit 0;; esac
 DNF
 chmod 755 "$T/bin/dnf"
-check_rc "fleet check reports check-update operational failure" 1 run_rc sa_update_check_fleet
+check_rc "fleet check reports check-update operational failure" 1 "$(run_rc sa_update_check_fleet)"
 rm -f "$T/bin/dnf"
 
 # A valid release must verify and install; the old tree is retained for rollback.
 make_bundle "$T/valid" "$EXPIRY"
 prepare_install
-check_rc "valid signed release installs" 0 apply_rc "$T/valid"
+check_rc "valid signed release installs" 0 "$(apply_rc "$T/valid")"
 check_eq "new install contains release fixture" yes "$([ -f "$SA_INSTALL_DIR/lib/fixture.txt" ] && echo yes || echo no)"
 check_eq "previous install is retained" yes "$([ -f "$SA_INSTALL_DIR.prev/lib/old.txt" ] && echo yes || echo no)"
 
@@ -228,20 +228,20 @@ assert_unchanged "duplicate expiry declarations are rejected" 6 "$T/duplicate-ex
 make_bundle "$T/bad-pin" "$EXPIRY"
 prepare_install
 printf 'NOT-A-FULL-FINGERPRINT\n' > "$SA_TRUST_FPR_FILE"
-check_rc "malformed pinned fingerprint is rejected" 4 apply_rc "$T/bad-pin"
+check_rc "malformed pinned fingerprint is rejected" 4 "$(apply_rc "$T/bad-pin")"
 
 make_bundle "$T/missing-sig" "$EXPIRY"
 rm "$T/missing-sig/SHA256SUMS.sig"
 prepare_install
-check_rc "missing detached signature is rejected" 4 apply_rc "$T/missing-sig"
+check_rc "missing detached signature is rejected" 4 "$(apply_rc "$T/missing-sig")"
 
 # Input path and version validation must not touch the installation.
 prepare_install
-check_rc "relative artifact directory is rejected" 64 run_rc sa_selfupdate_apply "$VER" relative/path
-check_rc "symlink artifact directory is rejected" 64 run_rc sa_selfupdate_apply "$VER" "$T/link"
+check_rc "relative artifact directory is rejected" 64 "$(run_rc sa_selfupdate_apply "$VER" relative/path)"
+check_rc "symlink artifact directory is rejected" 64 "$(run_rc sa_selfupdate_apply "$VER" "$T/link")"
 ln -s "$T/valid" "$T/link"
-check_rc "symlinked artifact directory is rejected" 64 run_rc sa_selfupdate_apply "$VER" "$T/link"
-check_rc "invalid release version is rejected" 64 run_rc sa_selfupdate_apply '../1.2.3' "$T/valid"
+check_rc "symlinked artifact directory is rejected" 64 "$(run_rc sa_selfupdate_apply "$VER" "$T/link")"
+check_rc "invalid release version is rejected" 64 "$(run_rc sa_selfupdate_apply '../1.2.3' "$T/valid")"
 
 # Operator cancellation must leave the live install unchanged.
 prepare_install
@@ -262,7 +262,7 @@ tar -czf "$T/symlink-archive/$ARTIFACT" -C "$T/linktree" "$BASE"
 gpg --batch --yes --quiet --pinentry-mode loopback --passphrase '' --local-user "$FPR" \
     --detach-sign --output "$T/symlink-archive/SHA256SUMS.sig" "$T/symlink-archive/SHA256SUMS"
 prepare_install
-check_rc "archive containing symlink is rejected" 1 apply_rc "$T/symlink-archive"
+check_rc "archive containing symlink is rejected" 1 "$(apply_rc "$T/symlink-archive")"
 check_eq "symlink archive cannot replace live install" yes "$([ -f "$SA_INSTALL_DIR/lib/old.txt" ] && echo yes || echo no)"
 
 # A new CLI that fails its post-install self-test must restore the previous tree.
@@ -274,10 +274,10 @@ BAD
 chmod 755 "$T/bad-selftest/tree/$BASE/bin/stackalign"
 tar -czf "$T/bad-selftest/$ARTIFACT" -C "$T/bad-selftest/tree" "$BASE"
 { printf '# expires: %s\\n' "$EXPIRY"; sha256sum "$T/bad-selftest/$ARTIFACT"; } > "$T/bad-selftest/SHA256SUMS"
-gpg --batch --yes --quiet --pinentry-mode loopback --passphrase '' --local-user "$FPR" \\
+gpg --batch --yes --quiet --pinentry-mode loopback --passphrase '' --local-user "$FPR" \
     --detach-sign --output "$T/bad-selftest/SHA256SUMS.sig" "$T/bad-selftest/SHA256SUMS"
 prepare_install
-check_rc "failed new CLI self-test reports failure" 1 apply_rc "$T/bad-selftest"
+check_rc "failed new CLI self-test reports failure" 1 "$(apply_rc "$T/bad-selftest")"
 check_eq "failed self-test restores previous executable" yes "$([ -f "$SA_INSTALL_DIR/lib/old.txt" ] && echo yes || echo no)"
 check_eq "failed self-test does not leave new tree active" no "$([ -f "$SA_INSTALL_DIR/lib/fixture.txt" ] && echo yes || echo no)"
 
@@ -286,18 +286,18 @@ make_bundle "$T/trust-file-check" "$EXPIRY"
 prepare_install
 mv "$T/trust-file-check/SHA256SUMS.sig" "$T/trust-file-check/SHA256SUMS.sig.real"
 ln -s "$T/trust-file-check/SHA256SUMS.sig.real" "$T/trust-file-check/SHA256SUMS.sig"
-check_rc "symlinked detached signature is rejected" 4 apply_rc "$T/trust-file-check"
+check_rc "symlinked detached signature is rejected" 4 "$(apply_rc "$T/trust-file-check")"
 rm "$T/trust-file-check/SHA256SUMS.sig"
 mv "$T/trust-file-check/SHA256SUMS.sig.real" "$T/trust-file-check/SHA256SUMS.sig"
 prepare_install
 mv "$T/pinned.fpr" "$T/pinned.fpr.real"
 ln -s "$T/pinned.fpr.real" "$T/pinned.fpr"
-check_rc "symlinked trust fingerprint is rejected" 4 apply_rc "$T/trust-file-check"
+check_rc "symlinked trust fingerprint is rejected" 4 "$(apply_rc "$T/trust-file-check")"
 
 # An absent installation directory is not silently initialized or overwritten.
 prepare_install
 rm -rf "$SA_INSTALL_DIR"
-check_rc "missing installation root fails safely" 1 apply_rc "$T/valid"
+check_rc "missing installation root fails safely" 1 "$(apply_rc "$T/valid")"
 check_eq "missing installation root remains absent" no "$([ -e "$SA_INSTALL_DIR" ] && echo yes || echo no)"
 
 # A second application of the same version is a no-op and does not rewrite files.
@@ -305,7 +305,7 @@ prepare_install
 SA_VERSION="$VER"
 export SA_VERSION
 before=$(sha256sum "$SA_INSTALL_DIR/lib/old.txt" | awk '{print $1}')
-check_rc "already-installed version is a no-op" 0 apply_rc "$T/valid"
+check_rc "already-installed version is a no-op" 0 "$(apply_rc "$T/valid")"
 after=$(sha256sum "$SA_INSTALL_DIR/lib/old.txt" | awk '{print $1}')
 check_eq "same-version apply preserves installation" "$before" "$after"
 
