@@ -186,3 +186,5 @@ Do not describe a feature as complete until the implementation and required vali
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+| Local LLM runtime | Read-only loopback Ollama status/model inventory and private planner config; model pull remains blocked pending SHA-256 pinning | No runtime install, service enablement, or model download is performed by StackAlign. |
