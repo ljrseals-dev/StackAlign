@@ -26,7 +26,7 @@ Configuration:
 | STACKALIGN_LLM_MODEL | unset | Explicit provider model identifier |
 | STACKALIGN_LLM_API_KEY | unset | Provider API key; required for remote HTTPS, optional for loopback HTTP |
 
-A local OpenAI-compatible endpoint (for example, an Ollama-compatible local server) may use HTTP only when the hostname is localhost or 127.0.0.1; a key is optional for this loopback-only mode. Remote endpoints must use HTTPS and a provider key. URL credentials, query strings, fragments, redirects, and malformed ports are rejected. The request and API key are held in a mode-700 temporary directory with mode-600 files and removed when the command exits. The API key is removed from the child-process environment before invoking curl; curl reads it only from the protected header file. The key is not put in curl's command-line arguments or printed.
+A local OpenAI-compatible endpoint (for example, an Ollama-compatible local server) may use HTTP only when the hostname is exactly 127.0.0.1; a key is optional for this loopback-only mode. Remote endpoints must use HTTPS and a provider key. URL credentials, query strings, fragments, redirects, and malformed ports are rejected. The request and API key are held in a mode-700 temporary directory with mode-600 files and removed when the command exits. The API key is removed from the child-process environment before invoking curl; curl reads it only from the protected header file. The key is not put in curl's command-line arguments or printed.
 
 ## Authority and privacy boundary
 
