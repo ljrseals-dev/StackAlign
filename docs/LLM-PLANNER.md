@@ -53,4 +53,4 @@ tests/test_llm.sh uses a fake curl executable and canned provider responses. It 
 
 ## Self-hosted runtime
 
-For local Ollama discovery, model inventory, explicit model pulls, and planner endpoint configuration, see [Self-hosted LLM runtime](SELF-HOSTED-LLM.md).
+For local Ollama discovery, model inventory, planner endpoint configuration, and the digest-pinned model-pull gate, see [Self-hosted LLM runtime](SELF-HOSTED-LLM.md).
