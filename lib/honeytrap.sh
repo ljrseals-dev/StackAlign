@@ -50,6 +50,9 @@ _honeytrap_safe_path() {
 _honeytrap_root_chain_safe() {
   local path=$1 current=/ part owner mode
   local -a parts=()
+  owner=$(/usr/bin/stat -c %u -- /) || return 1
+  mode=$(/usr/bin/stat -c %a -- /) || return 1
+  [[ $owner == 0 && $((8#$mode & 022)) -eq 0 ]] || { _honeytrap_die "root path component is not safely owned/mode-protected"; return 1; }
   IFS=/ read -r -a parts <<< "$path"
   for part in "${parts[@]}"; do
     [[ -n $part ]] || continue
