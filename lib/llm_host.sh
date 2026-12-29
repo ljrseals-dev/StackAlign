@@ -52,12 +52,15 @@ for model in data["models"]:
     if not isinstance(model, dict) or not isinstance(model.get("name"), str):
         raise SystemExit(1)
     name = model["name"]
+    digest = model.get("digest")
     if (not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._/-]{0,127}(:[A-Za-z0-9._-]{1,64})?", name)
-            or ".." in name or "//" in name or name.endswith("/")):
+            or ".." in name or "//" in name or name.endswith("/")
+            or not isinstance(digest, str)
+            or not re.fullmatch(r"sha256:[0-9a-f]{64}", digest)):
         raise SystemExit(1)
 print("runtime: Ollama API healthy")
 for model in data["models"]:
-    print("model: " + model["name"])
+    print("model: " + model["name"] + " digest=" + model["digest"])
 PY
     then rc=0
     else echo "llm: local endpoint returned an invalid Ollama model listing" >&2; rc=65
