@@ -171,6 +171,12 @@ chmod 755 "$T/bin/dnf"
 check_rc "fleet check reports check-update operational failure" 1 "$(run_rc sa_update_check_fleet)"
 rm -f "$T/bin/dnf"
 
+# Host os-release is data, never shell input.
+printf 'NAME="Safe Enterprise Linux"\nVERSION_ID="9.4"\nUNTRUSTED=$(touch %s)\n' "$T/os-release-pwned" > "$T/os-release"
+os_label=$(_sa_update_os_release_label "$T/os-release")
+check_eq "os-release label is parsed as data" "Safe Enterprise Linux 9.4" "$os_label"
+check_eq "os-release command substitution is not executed" no "$([ -e "$T/os-release-pwned" ] && echo yes || echo no)"
+
 # A valid release must verify and install; the old tree is retained for rollback.
 make_bundle "$T/valid" "$EXPIRY"
 prepare_install
