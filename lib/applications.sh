@@ -111,7 +111,7 @@ _sa_wp_parse_db_host() {
 # It emits a stable key:value inventory and never prints DB_USER or passwords.
 sa_db_parse_wordpress_config() {
     local root=${1-} config=${2-} line trimmed
-    local effective="UNKNOWN" reason="none"
+    local effective="CONFIRMED" reason="none"
     local db_name="UNKNOWN" db_name_conf="UNKNOWN" name_seen=0
     local db_host="UNKNOWN" db_host_conf="UNKNOWN" host_seen=0
     local db_port="UNKNOWN" db_port_conf="UNKNOWN"
