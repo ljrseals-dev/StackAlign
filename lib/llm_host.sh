@@ -8,7 +8,7 @@
 _sa_llm_host_endpoint() {
   local host=${STACKALIGN_OLLAMA_HOST:-http://127.0.0.1:11434}
   [[ $host =~ ^http://(127\.0\.0\.1|localhost)(:[0-9]{1,5})?$ ]] || {
-    echo "llm: Ollama endpoint must be loopback HTTP (127.0.0.1 or localhost)" >&2
+    echo "llm: Ollama endpoint must be 127.0.0.1 HTTP" >&2
     return 64
   }
   if [[ $host =~ :([0-9]{1,5})$ ]]; then
@@ -38,7 +38,7 @@ sa_llm_host_status() {
   tmp=$(mktemp) || return 1
   chmod 600 "$tmp"
   if curl --silent --show-error --fail --connect-timeout 2 --max-time 5 \
-      --max-filesize 1048576 --max-redirs 0 --output "$tmp" "$host/api/tags"; then
+      --max-filesize 1048576 --max-redirs 0 --noproxy '*' --interface 127.0.0.1 --output "$tmp" "$host/api/tags"; then
     if python3 -I - "$tmp" <<'PY'
 import json, re, sys
 try:
