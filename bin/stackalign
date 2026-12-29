@@ -48,7 +48,7 @@ GPLAN=0; YES=0
 # Keep command metadata in Bash: no cat/awk subprocesses during dispatch.
 _sa_known() {
   case "$1" in
-    version|help|plan|install|doctor|tune|rollback|update|site|db|state|tls|backup|restore|bench|secret|repo|optimize|xcart|routine|internet|hosting|agent|sftp|egress|contain) return 0 ;;
+    version|help|plan|install|doctor|tune|rollback|update|site|db|state|tls|backup|restore|bench|secret|repo|optimize|xcart|routine|internet|hosting|agent|honeytrap|sftp|egress|contain) return 0 ;;
     *) return 1 ;;
   esac
 }
@@ -58,7 +58,7 @@ _sa_ms() {
     version|help|plan|doctor) printf '%s\n' M1 ;;
     install|tune|rollback|secret|repo|optimize) printf '%s\n' M2a ;;
     internet|hosting|agent) printf '%s\n' M2b ;;
-    site|db|state|tls|xcart|routine|sftp) printf '%s\n' M3 ;;
+    site|db|state|tls|xcart|routine|sftp|honeytrap) printf '%s\n' M3 ;;
     backup|restore|egress|contain) printf '%s\n' M4 ;;
     update) printf '%s\n' M5 ;;
     bench) printf '%s\n' M6 ;;
@@ -91,6 +91,7 @@ _sa_cmd_list() {
     internet M2b 'interactive internet access preferences and read-only planning' \
     hosting M2b 'hosting scope prompt, plans, and read-only inspection' \
     agent M2b 'Pinecone Neural planning sidecar: status or ask (read-only)' \
+    honeytrap M3 'staged auditd/Fail2Ban honeytrap configuration; automatic bans disabled' \
     sftp M3 'chrooted key-only SFTP account management' \
     egress M4 'outbound firewall and passive LAN audit' \
     contain M4 'evidence preservation before rebuild'
@@ -121,6 +122,7 @@ _sa_cmd_help() {
     internet) printf 'stackalign internet  [M2b]\n  interactive internet access preferences and read-only planning\n' ;;
     hosting) printf 'stackalign hosting  [M2b]\n  hosting scope prompt, plans, and read-only inspection\n' ;;
     agent) printf 'stackalign agent  [M2b]\n  Pinecone Neural planning sidecar: status or ask (read-only)\n' ;;
+    honeytrap) printf 'stackalign honeytrap  [M3]\n  install [--apply]|status|credentials; automatic bans disabled by default; remove/activate blocked\n' ;;
     sftp) printf 'stackalign sftp  [M3]\n  chrooted key-only SFTP account management\n' ;;
     egress) printf 'stackalign egress  [M4]\n  outbound firewall and passive LAN audit\n' ;;
     contain) printf 'stackalign contain  [M4]\n  evidence preservation before rebuild\n' ;;
@@ -321,6 +323,31 @@ cmd_db() {
       sa_db_drop "${POS[1]}" ;;
     *) _sa_die "usage: stackalign db <status|list|user list|create <name> [--apply]|drop <name>>" ;;
   esac
+cmd_honeytrap() {
+  local sub=${1:-}; shift || true
+  source "$SA_ROOT/lib/honeytrap.sh"
+  case "$sub" in
+    install)
+      local apply=0
+      if [[ $# -eq 1 && $1 == --apply ]]; then apply=1
+      elif [[ $# -ne 0 ]]; then _sa_die "usage: stackalign honeytrap install [--apply]"
+      fi
+      if [[ $apply -eq 1 ]]; then
+        install_honeytrap || return $?
+        install_desktop_honeytrap || return $?
+      else
+        echo "plan only: would stage Honey Trap decoy, auditd plugin/rules, and disabled Fail2Ban jail"
+        echo "no files changed; services are never activated by this command"
+      fi ;;
+    status) [[ $# -eq 0 ]] || _sa_die "usage: stackalign honeytrap status"; status_honeytrap ;;
+    credentials) [[ $# -eq 0 ]] || _sa_die "usage: stackalign honeytrap credentials"; honeytrap_credentials_help ;;
+    remove|activate)
+      echo "honeytrap: $sub is BLOCKED pending a reviewed backup/rollback and live-host acceptance workflow" >&2
+      return 2 ;;
+    *) honeytrap_help; return 64 ;;
+  esac
+}
+
 }
 
 cmd_state() {
@@ -743,6 +770,7 @@ _sa_dispatch() {  # <cmd> args...
     state)    cmd_state "$@" ;;
     tls)      cmd_tls "$@" ;;
     agent)    cmd_agent "$@" ;;
+    honeytrap) cmd_honeytrap "$@" ;;
     backup)   cmd_backup "$@" ;;
     restore)  cmd_restore "$@" ;;
     sftp)     cmd_sftp "$@" ;;

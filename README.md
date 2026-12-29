@@ -186,3 +186,8 @@ Do not describe a feature as complete until the implementation and required vali
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+
+## Honey Trap staging
+
+The optional Honey Trap module stages auditd and Fail2Ban configuration only. Automatic banning is disabled by default, and StackAlign does not activate or remove the staged files. See [Honey Trap security boundary](docs/HONEYTRAP-SECURITY.md) before considering manual activation.
