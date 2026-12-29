@@ -50,7 +50,7 @@ fi
 echo "ok   Ollama model inventory rejects terminal-control output"
 
 out=$(sa_llm_host_pull local-model:latest 0)
-[[ $out == *"would run 'ollama pull local-model:latest'"* ]]
+[[ $out == *"would download model 'local-model:latest'"* ]]
 [[ ! -e $CAPTURE ]]
 echo "ok   model pull defaults to plan and makes no network request"
 
