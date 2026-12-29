@@ -22,7 +22,7 @@ cat >"$tmp/bin/firewall-cmd" <<'MOCK'
 case "$1" in
   --state) echo running ;;
   --get-active-zones) printf 'public\n  interfaces: eth0\n' ;;
-  --zone=public) printf 'zone: public\n  target: default\n  interfaces: eth0\n  services: ssh\n  ports:\n  rich rules:\n' ;;
+  --zone=public) printf 'public (default, active)\n  target: default\n  interfaces: eth0\n  services: ssh\n  ports:\n  rich rules:\n' ;;
   *) exit 91 ;;
 esac
 MOCK
@@ -30,7 +30,7 @@ cat >"$tmp/bin/sshd" <<'MOCK'
 #!/usr/bin/env bash
 case "$1" in
   -t) exit 0 ;;
-  -T) printf 'permitrootlogin no\npasswordauthentication no\nkbdinteractiveauthentication no\n' ;;
+  -T)\n    if [[ "${MOCK_SSH_WEAK:-0}" == 1 ]]; then\n      printf 'permitrootlogin yes\npasswordauthentication no\nkbdinteractiveauthentication no\n'\n    else\n      printf 'permitrootlogin no\npasswordauthentication no\nkbdinteractiveauthentication no\n'\n    fi ;;
   *) exit 92 ;;
 esac
 MOCK
