@@ -20,6 +20,8 @@
 : "${SA_TRUST_KEYRING:=/etc/stackalign/release-keyring.gpg}"
 : "${SA_INSTALL_DIR:=/opt/stackalign}"
 
+
+
 _sa_su_valid_version() { [[ "${1:-}" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.+~-][A-Za-z0-9.]+)?$ ]]; }
 
 # --- read-only: compare installed version to a version the operator names -------
@@ -99,6 +101,14 @@ sa_selfupdate_apply() {
   local f; for f in "$tarball" "$sums" "$sig" "$SA_TRUST_FPR_FILE" "$SA_TRUST_KEYRING"; do
     [ -f "$f" ] && [ ! -L "$f" ] || { echo "selfupdate: missing or non-regular file: $f" >&2; return 4; }
   done
+
+  _sa_su_trusted_path "$dir" dir \
+    || { echo "selfupdate: artifact directory path is unsafe" >&2; return 4; }
+  _sa_su_trusted_path "$SA_TRUST_FPR_FILE" file && _sa_su_trusted_path "$SA_TRUST_KEYRING" file \
+    || { echo "selfupdate: trust anchors must be non-symlink and safely owned/mode-controlled" >&2; return 4; }
+  [ -d "$SA_INSTALL_DIR" ] || { echo "selfupdate: installation directory is missing: ${SA_INSTALL_DIR:-}" >&2; return 1; }
+  _sa_su_safe_install_dir \
+    || { echo "selfupdate: unsafe SA_INSTALL_DIR: ${SA_INSTALL_DIR:-}" >&2; return 64; }
 
   # Never downgrade.
   sa_selfupdate_check "$ver" >/dev/null || { local r=$?; [ "$r" -eq 0 ] || return "$r"; }
