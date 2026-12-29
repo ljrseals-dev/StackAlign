@@ -28,7 +28,7 @@ stackalign llm configure llama3.2:3b
 stackalign llm configure llama3.2:3b --apply
 ```
 
-StackAlign currently refuses to execute model pulls because Ollama tags are mutable and the integration does not yet require and verify a pinned SHA-256 digest. Install the model manually only after reviewing its license and provenance, record the exact digest from the local model inventory, and do not treat a mutable tag as a reproducible artifact. A future pull implementation must verify the expected digest before a model can be configured for use.
+StackAlign currently refuses to execute model pulls because Ollama tags are mutable and the integration does not yet require and verify a pinned SHA-256 digest. Install the model manually only after reviewing its license and provenance, record the exact digest from the local model inventory, and do not treat a mutable tag as a reproducible artifact. The current `configure` command stores only the model name and loopback endpoint; it does not verify or persist a trusted expected digest. Independently verify the displayed digest against a trusted source before using a model. A future automated pull/configure flow must enforce the expected digest before it can claim reproducible model identity.
 
 ## 3. Connect StackAlign's planner
 
