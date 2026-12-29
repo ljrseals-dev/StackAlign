@@ -65,3 +65,8 @@ Default endpoint is http://127.0.0.1:8000. Remote HTTPS requires explicit STACKA
 ## Not yet automated
 
 StackAlign does not yet install, build, upgrade, or supervise the Pinecone sidecar. That installer is intentionally deferred until the hardened upstream PR is merged and a reproducible, pinned container build has been validated. The current integration only connects to an already-running sidecar. It does not preserve a session_id between separate CLI invocations, so do not claim CLI-level conversational continuity from the sidecar's internal history tests. The sidecar's automated suite does not validate StackAlign's Nginx/PHP/TLS/database/backup/tenant host operations.
+
+
+## Current StackAlign CLI boundary (2026-12)
+
+The legacy `stackalign agent ask` command is disabled pending a separate review of the sidecar's model-output execution path and sandbox enforcement. The read-only status probe remains available. The replacement `stackalign agent plan` accepts only the constrained JSON planner schema, supports only a proposed `health_check` task, and never executes model output. This is a proposal interface, not an autonomous agent.

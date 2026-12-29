@@ -9,7 +9,7 @@ SH_FILES := install.sh bin/stackalign bin/stackalign-oracle $(wildcard lib/*.sh)
 all: lint headers test
 
 # Require SPDX, copyright, author, and canonical repository link in every tracked code/config source (first 6 lines).
-HDR_FILES := Makefile $(SH_FILES) tests/test_tune_math.py .github/workflows/ci.yml .gitea/workflows/ci.yml vendor/versions.toml templates/nginx/conf.d/00-performance.conf templates/nginx/site-wordpress.conf.tmpl
+HDR_FILES := Makefile $(SH_FILES) scripts/validate_llm_plan.py tests/test_tune_math.py .github/workflows/ci.yml .gitea/workflows/ci.yml vendor/versions.toml templates/nginx/conf.d/00-performance.conf templates/nginx/site-wordpress.conf.tmpl
 headers:
 	@bad=0; for f in $(HDR_FILES); do \
 	  awk 'NR <= 6 { \
