@@ -7,7 +7,7 @@
 
 _sa_llm_host_endpoint() {
   local host=${STACKALIGN_OLLAMA_HOST:-http://127.0.0.1:11434}
-  [[ $host =~ ^http://(127\.0\.0\.1|localhost)(:[0-9]{1,5})?$ ]] || {
+  [[ $host =~ ^http://(127\.0\.0\.1)(:[0-9]{1,5})?$ ]] || {
     echo "llm: Ollama endpoint must be 127.0.0.1 HTTP" >&2
     return 64
   }
