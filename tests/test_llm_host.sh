@@ -25,6 +25,9 @@ MOCK
 cat > "$T/bin/curl" <<'MOCK'
 #!/usr/bin/env bash
 set -euo pipefail
+args=" $* "
+[[ "$args" == *" --noproxy * "* ]] || exit 91
+[[ "$args" == *" --interface 127.0.0.1 "* ]] || exit 92
 out=
 while [ "$#" -gt 0 ]; do
   case "$1" in --output) out=$2; shift 2 ;; *) shift ;; esac
@@ -43,6 +46,10 @@ export STACKALIGN_OLLAMA_HOST=http://127.0.0.1:11434
 out=$(sa_llm_host_status)
 [[ $out == *"runtime: Ollama API healthy"* && $out == *"local-model:latest"* ]]
 echo "ok   local Ollama endpoint health and model inventory"
+if STACKALIGN_OLLAMA_HOST=http://localhost:11434 sa_llm_host_status >/dev/null 2>&1; then
+  echo "FAIL: hostname endpoint accepted instead of numeric loopback" >&2; exit 1
+fi
+echo "ok   only numeric loopback endpoint accepted"
 
 if OLLAMA_TEST_BAD_RESPONSE=1 sa_llm_host_status >/dev/null 2>&1; then
   echo "FAIL: terminal-control characters accepted in Ollama model names" >&2; exit 1
