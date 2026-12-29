@@ -11,7 +11,14 @@ set -uo pipefail
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 T=$(mktemp -d)
-trap 'rm -rf -- "$T"' EXIT
+cleanup_test_artifacts() {
+    rm -rf -- "$T"
+    case "${SA_INSTALL_DIR:-}" in
+        /opt/stackalign-selfupdate-test-*)
+            rm -rf -- "$SA_INSTALL_DIR" "$SA_INSTALL_DIR.prev" "$SA_INSTALL_DIR.new" "$SA_INSTALL_DIR.old" ;;
+    esac
+}
+trap cleanup_test_artifacts EXIT
 mkdir -p "$T/bin" "$T/gpg"
 chmod 700 "$T/gpg"
 export GNUPGHOME="$T/gpg"
@@ -89,13 +96,17 @@ make_bundle() {
     tar -czf "$dir/$ARTIFACT" -C "$dir/tree" "$BASE"
     {
         printf '# expires: %s\n' "$expiry"
-        sha256sum "$dir/$ARTIFACT"
+        (cd "$dir" && sha256sum -- "$ARTIFACT")
     } > "$dir/SHA256SUMS"
     gpg --batch --yes --quiet --pinentry-mode loopback --passphrase '' \
         --local-user "$signer" --detach-sign --output "$dir/SHA256SUMS.sig" "$dir/SHA256SUMS"
 }
 prepare_install() {
-    SA_INSTALL_DIR="$T/install"
+    if [ "$(/usr/bin/id -u)" -eq 0 ]; then
+        SA_INSTALL_DIR="/opt/stackalign-selfupdate-test-${BASHPID:-$}"
+    else
+        SA_INSTALL_DIR="$T/install"
+    fi
     export SA_INSTALL_DIR
     rm -rf -- "$SA_INSTALL_DIR" "$SA_INSTALL_DIR.prev" "$SA_INSTALL_DIR.new" "$SA_INSTALL_DIR.old"
     mkdir -p "$SA_INSTALL_DIR/bin" "$SA_INSTALL_DIR/lib"
@@ -110,6 +121,10 @@ OLD
     export SA_VERSION
     SA_TRUST_FPR_FILE="$T/pinned.fpr"
     SA_TRUST_KEYRING="$T/trusted.gpg"
+    rm -f -- "$SA_TRUST_FPR_FILE" "$SA_TRUST_KEYRING"
+    printf '%s\n' "$FPR" > "$SA_TRUST_FPR_FILE"
+    gpg --batch --export "$FPR" > "$SA_TRUST_KEYRING"
+    chmod 600 "$SA_TRUST_FPR_FILE" "$SA_TRUST_KEYRING"
     export SA_TRUST_FPR_FILE SA_TRUST_KEYRING
 }
 apply_rc() {
@@ -180,7 +195,7 @@ check_eq "previous install is retained" yes "$([ -f "$SA_INSTALL_DIR.prev/lib/ol
 
 # Verification failures must happen before the installation tree changes.
 assert_unchanged() {
-    local label=$1 dir=$2 expected=$3
+    local label=$1 expected=$2 dir=$3
     prepare_install
     local before
     before=$(sha256sum "$SA_INSTALL_DIR/lib/old.txt" | awk '{print $1}')
@@ -258,7 +273,7 @@ mkdir -p "$T/linktree/$BASE/bin" "$T/linktree/$BASE/lib"
 cp "$T/symlink-archive/tree/$BASE/bin/stackalign" "$T/linktree/$BASE/bin/stackalign"
 ln -s /etc/passwd "$T/linktree/$BASE/lib/escape"
 tar -czf "$T/symlink-archive/$ARTIFACT" -C "$T/linktree" "$BASE"
-{ printf '# expires: %s\n' "$EXPIRY"; sha256sum "$T/symlink-archive/$ARTIFACT"; } > "$T/symlink-archive/SHA256SUMS"
+{ printf '# expires: %s\n' "$EXPIRY"; (cd "$T/symlink-archive" && sha256sum -- "$ARTIFACT"); } > "$T/symlink-archive/SHA256SUMS"
 gpg --batch --yes --quiet --pinentry-mode loopback --passphrase '' --local-user "$FPR" \
     --detach-sign --output "$T/symlink-archive/SHA256SUMS.sig" "$T/symlink-archive/SHA256SUMS"
 prepare_install
@@ -273,7 +288,7 @@ exit 1
 BAD
 chmod 755 "$T/bad-selftest/tree/$BASE/bin/stackalign"
 tar -czf "$T/bad-selftest/$ARTIFACT" -C "$T/bad-selftest/tree" "$BASE"
-{ printf '# expires: %s\n' "$EXPIRY"; sha256sum "$T/bad-selftest/$ARTIFACT"; } > "$T/bad-selftest/SHA256SUMS"
+{ printf '# expires: %s\n' "$EXPIRY"; (cd "$T/bad-selftest" && sha256sum -- "$ARTIFACT"); } > "$T/bad-selftest/SHA256SUMS"
 gpg --batch --yes --quiet --pinentry-mode loopback --passphrase '' --local-user "$FPR" \
     --detach-sign --output "$T/bad-selftest/SHA256SUMS.sig" "$T/bad-selftest/SHA256SUMS"
 prepare_install
