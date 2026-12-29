@@ -27,9 +27,9 @@ rules_file=${AUDIT_RULES_FILE:-/etc/audit/audit.rules}
 persistent_count=0
 for file in "$rules_dir"/*.rules "$rules_file"; do
     [[ -f "$file" && -r "$file" ]] || continue
-    count=$(grep -Ev '^[[:space:]]*(#|$)' "$file" | wc -l)
+    count=$(awk '!/^[[:space:]]*(#|$)/ {count++} END {print count+0}' "$file")
     persistent_count=$((persistent_count + count))
 done
-(( persistent_count > 0 )) || insufficient "no readable persistent audit rules found"
+[[ "$persistent_count" -gt 0 ]] || insufficient "no readable persistent audit rules found"
 
 printf 'PASS: auditd enabled and active; kernel audit enabled=%s; persistent_rule_lines=%s. Rule completeness is NOT assessed.\n' "$enabled" "$persistent_count"
