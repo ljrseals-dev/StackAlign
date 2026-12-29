@@ -273,7 +273,7 @@ exit 1
 BAD
 chmod 755 "$T/bad-selftest/tree/$BASE/bin/stackalign"
 tar -czf "$T/bad-selftest/$ARTIFACT" -C "$T/bad-selftest/tree" "$BASE"
-{ printf '# expires: %s\\n' "$EXPIRY"; sha256sum "$T/bad-selftest/$ARTIFACT"; } > "$T/bad-selftest/SHA256SUMS"
+{ printf '# expires: %s\n' "$EXPIRY"; sha256sum "$T/bad-selftest/$ARTIFACT"; } > "$T/bad-selftest/SHA256SUMS"
 gpg --batch --yes --quiet --pinentry-mode loopback --passphrase '' --local-user "$FPR" \
     --detach-sign --output "$T/bad-selftest/SHA256SUMS.sig" "$T/bad-selftest/SHA256SUMS"
 prepare_install
