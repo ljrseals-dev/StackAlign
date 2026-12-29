@@ -90,11 +90,11 @@ _sa_su_valid_version() { [[ "${1:-}" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.+~-][A-Za-z0-9
 sa_selfupdate_check() {
   local cur="${SA_VERSION:-unknown}" cand="${1:-}"
   echo "selfupdate: installed version $cur"
-  _sa_su_valid_version "$cur" || { echo "selfupdate: installed version is unknown or invalid; refusing comparison" >&2; return 2; }
   if [ -z "$cand" ]; then
     echo "selfupdate: pass a candidate version to compare (no network call is made)"
     return 0
   fi
+  _sa_su_valid_version "$cur" || { echo "selfupdate: installed version is unknown or invalid; refusing comparison" >&2; return 2; }
   _sa_su_valid_version "$cand" || { echo "selfupdate: invalid version" >&2; return 64; }
   if [ "$cand" = "$cur" ]; then echo "selfupdate: already at $cand"; return 0; fi
   if [ "$(printf '%s\n%s\n' "$cur" "$cand" | sort -V | head -n1)" = "$cand" ]; then
