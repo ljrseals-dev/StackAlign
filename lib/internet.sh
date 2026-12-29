@@ -9,6 +9,26 @@
 
 sa_internet_die() { echo "stackalign internet: $*" >&2; return 1; }
 
+# Publish a completed preferences file without following a final-component
+# symlink to a directory. GNU mv -T treats the destination as a file path.
+sa_internet_publish_config() {
+  local tmp=${1:-} config=${2:-} parent parent_real tmp_real
+  [[ $config == /* && $config != *//* && $config != */ && ! $config =~ (^|/)\.\.(/|$) ]] || return 64
+  [[ $tmp == /* && $tmp != *//* && $tmp != */ && ! $tmp =~ (^|/)\.\.(/|$) && -f $tmp && ! -L $tmp ]] || return 64
+  parent=${config%/*}
+  parent_real=$(/usr/bin/realpath -e -- "$parent" 2>/dev/null) || return 1
+  tmp_real=$(/usr/bin/realpath -e -- "$tmp" 2>/dev/null) || return 1
+  [[ $parent_real == "$parent" && ${tmp_real%/*} == "$parent_real" ]] || {
+    echo "stackalign internet: refusing non-canonical or symlinked config parent/temp path" >&2
+    return 1
+  }
+  if [[ -L $config ]] || { [[ -e $config ]] && [[ ! -f $config ]]; }; then
+    echo "stackalign internet: refusing symlink or non-regular config target" >&2
+    return 1
+  fi
+  /usr/bin/mv -fT -- "$tmp" "$config"
+}
+
 sa_internet_config_path() {
   local base
   if [[ -n ${XDG_CONFIG_HOME:-} ]]; then
@@ -155,7 +175,9 @@ sa_internet_setup() {
   dir=${config%/*}
   mkdir -p -- "$dir" || return 1
   [[ -d $dir && ! -L $dir ]] || { sa_internet_die "configuration directory must be a real directory, not a symlink"; return 1; }
-  local dir_owner
+  local dir_owner dir_real
+  dir_real=$(/usr/bin/realpath -e -- "$dir" 2>/dev/null) || return 1
+  [[ $dir_real == "$dir" ]] || { sa_internet_die "configuration directory path contains a symlink or non-canonical component"; return 1; }
   dir_owner=$(stat -c %u -- "$dir") || return 1
   [[ $dir_owner == "$EUID" ]] || { sa_internet_die "configuration directory is not owned by the current user"; return 1; }
   chmod 700 -- "$dir" || return 1
@@ -166,17 +188,19 @@ sa_internet_setup() {
     printf 'purpose=%s\ndns_provider=%s\npublic_ingress=%s\nadmin_access=%s\ndomain=%s\nserver_ipv4=%s\n' "$purpose" "$dns_provider" "$public_ingress" "$admin_access" "$domain" "$ip"
   } > "$tmp" || { rm -f "$tmp"; return 1; }
   chmod 600 "$tmp" || { rm -f "$tmp"; return 1; }
-  mv -f "$tmp" "$config" || { rm -f "$tmp"; return 1; }
+  sa_internet_publish_config "$tmp" "$config" || { rm -f -- "$tmp"; return 1; }
   echo "Saved non-secret internet setup preferences to: $config"
   echo "No DNS, firewall, package, service, TLS, or tunnel changes were made."
   sa_internet_plan "$purpose" "$dns_provider" "$public_ingress" "$admin_access" "$domain" "$ip"
 }
 
 sa_internet_show_saved_plan() {
-  local config dir owner dir_owner perms version="" purpose="" dns_provider="" public_ingress="" admin_access="" domain="" ip="" key value
+  local config dir owner dir_owner dir_real perms version="" purpose="" dns_provider="" public_ingress="" admin_access="" domain="" ip="" key value
   config=$(sa_internet_config_path) || { sa_internet_die "XDG_CONFIG_HOME must be absolute, or HOME must be set"; return 1; }
   dir=${config%/*}
   [[ -d $dir && ! -L $dir && -f $config && ! -L $config ]] || { sa_internet_die "saved setup is missing or is not a regular file in a real directory"; return 1; }
+  dir_real=$(/usr/bin/realpath -e -- "$dir" 2>/dev/null) || return 1
+  [[ $dir_real == "$dir" ]] || { sa_internet_die "saved setup parent path contains a symlink or non-canonical component"; return 1; }
   owner=$(stat -c %u -- "$config") || return 1
   [[ $owner == "$EUID" ]] || { sa_internet_die "saved setup is not owned by the current user"; return 1; }
   dir_owner=$(stat -c %u -- "$dir") || return 1
