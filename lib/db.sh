@@ -60,470 +60,52 @@ sa_db_status() {
 # sa_db_discover -- read-only database server metadata; never changes server state.
 sa_db_discover() {
     local query='SELECT @@version_comment, @@version, @@port, @@socket, @@bind_address;'
-    local result rest comment version port socket bind_address
-    local comment_lc version_lc engine="UNKNOWN" engine_conf="UNKNOWN"
-    local distribution="UNKNOWN" distribution_conf="UNKNOWN"
-    local version_out="UNKNOWN" version_conf="UNKNOWN"
-    local port_out="UNKNOWN" port_conf="UNKNOWN"
-    local socket_out="UNKNOWN" socket_conf="UNKNOWN"
-    local bind_out="UNKNOWN" bind_conf="UNKNOWN" comment_safe=0 comment_pattern
-    local -a fields=()
-
+    local result comment version port socket bind_address extra
+    local engine="UNKNOWN" engine_confidence="UNKNOWN"
+    local distribution="UNKNOWN" distribution_confidence="UNKNOWN"
+    local version_out="UNKNOWN" version_confidence="UNKNOWN"
+    local port_out="UNKNOWN" port_confidence="UNKNOWN"
+    local socket_out="UNKNOWN" socket_confidence="UNKNOWN"
+    local bind_out="UNKNOWN" bind_confidence="UNKNOWN"
     _sa_db_require_client || return $?
 
-    if ! result=$(sa_exec mysql -- \
-        --defaults-extra-file="$SA_MYSQL_DEFAULTS_FILE" \
-        --batch --skip-column-names --execute="$query" 2>/dev/null); then
+    if ! result=$(sa_exec mysql -- --defaults-extra-file="$SA_MYSQL_DEFAULTS_FILE" --batch --skip-column-names --execute="$query" 2>/dev/null); then
         echo "db: discovery query failed" >&2
         return 1
     fi
-
-    # mysql --batch escapes embedded tabs/newlines in values. Preserve empty
-    # columns while splitting the five expected tab-delimited fields.
-    [[ $result != *
-sa_db_list() {
-    _sa_db_require_client || return $?
-    sa_exec mysql -- --defaults-extra-file="$SA_MYSQL_DEFAULTS_FILE" --batch --skip-column-names --execute='SHOW DATABASES;'
-}
-
-# sa_db_user_list -- read-only database account inventory; never selects password hashes.
-sa_db_user_list() {
-    _sa_db_require_client || return $?
-    sa_exec mysql -- --defaults-extra-file="$SA_MYSQL_DEFAULTS_FILE" --batch --skip-column-names --execute='SELECT User, Host FROM mysql.user ORDER BY User, Host;'
-}
-
-# sa_db_create <database-name> -- idempotent utf8mb4 database creation.
-sa_db_create() {
-    local name=${1:-} existing query
-    sa_db_validate_name "$name" || return $?
-    _sa_db_require_client || return $?
-    query="SELECT SCHEMA_NAME FROM INFORMATION_SCHEMA.SCHEMATA WHERE SCHEMA_NAME = '$name' LIMIT 1;"
-    existing=$(sa_exec mysql -- --defaults-extra-file="$SA_MYSQL_DEFAULTS_FILE" --batch --skip-column-names --execute="$query") || {
-        echo "db: could not check whether database exists" >&2
-        return 1
-    }
-    if [ "$existing" = "$name" ]; then
-        printf 'database already exists: %s\n' "$name"
-        return 0
-    fi
-    query="CREATE DATABASE IF NOT EXISTS \`$name\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
-    sa_exec mysql -- --defaults-extra-file="$SA_MYSQL_DEFAULTS_FILE" --batch --skip-column-names --execute="$query" || {
-        echo "db: create failed for $name" >&2
-        return 1
-    }
-    printf 'database created or already present: %s\n' "$name"
-}
-
-# Drop remains blocked until pre-drop backup and recovery are verified.
-sa_db_drop() {
-    local name=${1:-}
-    sa_db_validate_name "$name" || return $?
-    echo "db: DROP BLOCKED — pre-drop backup, dependency checks, confirmation, and verified rollback are not implemented; no database changes made" >&2
-    return 2
-}
-\n'* && $result != *
-sa_db_list() {
-    _sa_db_require_client || return $?
-    sa_exec mysql -- --defaults-extra-file="$SA_MYSQL_DEFAULTS_FILE" --batch --skip-column-names --execute='SHOW DATABASES;'
-}
-
-# sa_db_user_list -- read-only database account inventory; never selects password hashes.
-sa_db_user_list() {
-    _sa_db_require_client || return $?
-    sa_exec mysql -- --defaults-extra-file="$SA_MYSQL_DEFAULTS_FILE" --batch --skip-column-names --execute='SELECT User, Host FROM mysql.user ORDER BY User, Host;'
-}
-
-# sa_db_create <database-name> -- idempotent utf8mb4 database creation.
-sa_db_create() {
-    local name=${1:-} existing query
-    sa_db_validate_name "$name" || return $?
-    _sa_db_require_client || return $?
-    query="SELECT SCHEMA_NAME FROM INFORMATION_SCHEMA.SCHEMATA WHERE SCHEMA_NAME = '$name' LIMIT 1;"
-    existing=$(sa_exec mysql -- --defaults-extra-file="$SA_MYSQL_DEFAULTS_FILE" --batch --skip-column-names --execute="$query") || {
-        echo "db: could not check whether database exists" >&2
-        return 1
-    }
-    if [ "$existing" = "$name" ]; then
-        printf 'database already exists: %s\n' "$name"
-        return 0
-    fi
-    query="CREATE DATABASE IF NOT EXISTS \`$name\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
-    sa_exec mysql -- --defaults-extra-file="$SA_MYSQL_DEFAULTS_FILE" --batch --skip-column-names --execute="$query" || {
-        echo "db: create failed for $name" >&2
-        return 1
-    }
-    printf 'database created or already present: %s\n' "$name"
-}
-
-# Drop remains blocked until pre-drop backup and recovery are verified.
-sa_db_drop() {
-    local name=${1:-}
-    sa_db_validate_name "$name" || return $?
-    echo "db: DROP BLOCKED — pre-drop backup, dependency checks, confirmation, and verified rollback are not implemented; no database changes made" >&2
-    return 2
-}
-\r'* ]] || {
+    [[ -n "$result" && "$result" != *$'\n'* && "$result" != *$'\r'* ]] || {
         echo "db: invalid discovery response" >&2
         return 1
     }
-    rest=$result
-    while [[ $rest == *
-sa_db_list() {
-    _sa_db_require_client || return $?
-    sa_exec mysql -- --defaults-extra-file="$SA_MYSQL_DEFAULTS_FILE" --batch --skip-column-names --execute='SHOW DATABASES;'
-}
+    IFS=$'\034' read -r comment version port socket bind_address extra <<< "${result//$'\t'/$'\034'}"
+    [[ -z "${extra:-}" ]] || { echo "db: invalid discovery response" >&2; return 1; }
 
-# sa_db_user_list -- read-only database account inventory; never selects password hashes.
-sa_db_user_list() {
-    _sa_db_require_client || return $?
-    sa_exec mysql -- --defaults-extra-file="$SA_MYSQL_DEFAULTS_FILE" --batch --skip-column-names --execute='SELECT User, Host FROM mysql.user ORDER BY User, Host;'
-}
-
-# sa_db_create <database-name> -- idempotent utf8mb4 database creation.
-sa_db_create() {
-    local name=${1:-} existing query
-    sa_db_validate_name "$name" || return $?
-    _sa_db_require_client || return $?
-    query="SELECT SCHEMA_NAME FROM INFORMATION_SCHEMA.SCHEMATA WHERE SCHEMA_NAME = '$name' LIMIT 1;"
-    existing=$(sa_exec mysql -- --defaults-extra-file="$SA_MYSQL_DEFAULTS_FILE" --batch --skip-column-names --execute="$query") || {
-        echo "db: could not check whether database exists" >&2
-        return 1
-    }
-    if [ "$existing" = "$name" ]; then
-        printf 'database already exists: %s\n' "$name"
-        return 0
+    case "${comment,,}" in
+        *mariadb*)
+            engine="MariaDB"; engine_confidence="CONFIRMED"
+            distribution="MariaDB Server"; distribution_confidence="CONFIRMED" ;;
+        *percona*)
+            engine="MySQL"; engine_confidence="CONFIRMED"
+            distribution="Percona Server"; distribution_confidence="CONFIRMED" ;;
+        *mysql*)
+            engine="MySQL"; engine_confidence="CONFIRMED"
+            distribution="$comment"; distribution_confidence="CONFIRMED" ;;
+    esac
+    if [[ "$version" =~ ^[0-9]+([.][0-9A-Za-z_-]+)*([.-][A-Za-z0-9._-]+)?$ ]]; then
+        version_out="$version"; version_confidence="CONFIRMED"
     fi
-    query="CREATE DATABASE IF NOT EXISTS \`$name\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
-    sa_exec mysql -- --defaults-extra-file="$SA_MYSQL_DEFAULTS_FILE" --batch --skip-column-names --execute="$query" || {
-        echo "db: create failed for $name" >&2
-        return 1
-    }
-    printf 'database created or already present: %s\n' "$name"
-}
-
-# Drop remains blocked until pre-drop backup and recovery are verified.
-sa_db_drop() {
-    local name=${1:-}
-    sa_db_validate_name "$name" || return $?
-    echo "db: DROP BLOCKED — pre-drop backup, dependency checks, confirmation, and verified rollback are not implemented; no database changes made" >&2
-    return 2
-}
-\t'* ]]; do
-        fields+=("${rest%%
-sa_db_list() {
-    _sa_db_require_client || return $?
-    sa_exec mysql -- --defaults-extra-file="$SA_MYSQL_DEFAULTS_FILE" --batch --skip-column-names --execute='SHOW DATABASES;'
-}
-
-# sa_db_user_list -- read-only database account inventory; never selects password hashes.
-sa_db_user_list() {
-    _sa_db_require_client || return $?
-    sa_exec mysql -- --defaults-extra-file="$SA_MYSQL_DEFAULTS_FILE" --batch --skip-column-names --execute='SELECT User, Host FROM mysql.user ORDER BY User, Host;'
-}
-
-# sa_db_create <database-name> -- idempotent utf8mb4 database creation.
-sa_db_create() {
-    local name=${1:-} existing query
-    sa_db_validate_name "$name" || return $?
-    _sa_db_require_client || return $?
-    query="SELECT SCHEMA_NAME FROM INFORMATION_SCHEMA.SCHEMATA WHERE SCHEMA_NAME = '$name' LIMIT 1;"
-    existing=$(sa_exec mysql -- --defaults-extra-file="$SA_MYSQL_DEFAULTS_FILE" --batch --skip-column-names --execute="$query") || {
-        echo "db: could not check whether database exists" >&2
-        return 1
-    }
-    if [ "$existing" = "$name" ]; then
-        printf 'database already exists: %s\n' "$name"
-        return 0
+    if [[ "$port" =~ ^[0-9]{1,5}$ ]] && (( 10#$port >= 1 && 10#$port <= 65535 )); then
+        port_out="$port"; port_confidence="CONFIRMED"
     fi
-    query="CREATE DATABASE IF NOT EXISTS \`$name\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
-    sa_exec mysql -- --defaults-extra-file="$SA_MYSQL_DEFAULTS_FILE" --batch --skip-column-names --execute="$query" || {
-        echo "db: create failed for $name" >&2
-        return 1
-    }
-    printf 'database created or already present: %s\n' "$name"
-}
-
-# Drop remains blocked until pre-drop backup and recovery are verified.
-sa_db_drop() {
-    local name=${1:-}
-    sa_db_validate_name "$name" || return $?
-    echo "db: DROP BLOCKED — pre-drop backup, dependency checks, confirmation, and verified rollback are not implemented; no database changes made" >&2
-    return 2
-}
-\t'*}")
-        rest=${rest#*
-sa_db_list() {
-    _sa_db_require_client || return $?
-    sa_exec mysql -- --defaults-extra-file="$SA_MYSQL_DEFAULTS_FILE" --batch --skip-column-names --execute='SHOW DATABASES;'
-}
-
-# sa_db_user_list -- read-only database account inventory; never selects password hashes.
-sa_db_user_list() {
-    _sa_db_require_client || return $?
-    sa_exec mysql -- --defaults-extra-file="$SA_MYSQL_DEFAULTS_FILE" --batch --skip-column-names --execute='SELECT User, Host FROM mysql.user ORDER BY User, Host;'
-}
-
-# sa_db_create <database-name> -- idempotent utf8mb4 database creation.
-sa_db_create() {
-    local name=${1:-} existing query
-    sa_db_validate_name "$name" || return $?
-    _sa_db_require_client || return $?
-    query="SELECT SCHEMA_NAME FROM INFORMATION_SCHEMA.SCHEMATA WHERE SCHEMA_NAME = '$name' LIMIT 1;"
-    existing=$(sa_exec mysql -- --defaults-extra-file="$SA_MYSQL_DEFAULTS_FILE" --batch --skip-column-names --execute="$query") || {
-        echo "db: could not check whether database exists" >&2
-        return 1
-    }
-    if [ "$existing" = "$name" ]; then
-        printf 'database already exists: %s\n' "$name"
-        return 0
+    if [[ -n "$socket" && "$socket" != "NULL" && "$socket" != *$'\n'* && "$socket" != *$'\r'* ]]; then
+        socket_out="$socket"; socket_confidence="CONFIRMED"
     fi
-    query="CREATE DATABASE IF NOT EXISTS \`$name\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
-    sa_exec mysql -- --defaults-extra-file="$SA_MYSQL_DEFAULTS_FILE" --batch --skip-column-names --execute="$query" || {
-        echo "db: create failed for $name" >&2
-        return 1
-    }
-    printf 'database created or already present: %s\n' "$name"
-}
-
-# Drop remains blocked until pre-drop backup and recovery are verified.
-sa_db_drop() {
-    local name=${1:-}
-    sa_db_validate_name "$name" || return $?
-    echo "db: DROP BLOCKED — pre-drop backup, dependency checks, confirmation, and verified rollback are not implemented; no database changes made" >&2
-    return 2
-}
-\t'}
-    done
-    fields+=("$rest")
-    [ "${#fields[@]}" -eq 5 ] || {
-        echo "db: invalid discovery response" >&2
-        return 1
-    }
-
-    comment=${fields[0]}
-    version=${fields[1]}
-    port=${fields[2]}
-    socket=${fields[3]}
-    bind_address=${fields[4]}
-
-    comment_pattern='^[A-Za-z0-9][A-Za-z0-9 ._()+,/:-]{0,127}
-sa_db_list() {
-    _sa_db_require_client || return $?
-    sa_exec mysql -- --defaults-extra-file="$SA_MYSQL_DEFAULTS_FILE" --batch --skip-column-names --execute='SHOW DATABASES;'
-}
-
-# sa_db_user_list -- read-only database account inventory; never selects password hashes.
-sa_db_user_list() {
-    _sa_db_require_client || return $?
-    sa_exec mysql -- --defaults-extra-file="$SA_MYSQL_DEFAULTS_FILE" --batch --skip-column-names --execute='SELECT User, Host FROM mysql.user ORDER BY User, Host;'
-}
-
-# sa_db_create <database-name> -- idempotent utf8mb4 database creation.
-sa_db_create() {
-    local name=${1:-} existing query
-    sa_db_validate_name "$name" || return $?
-    _sa_db_require_client || return $?
-    query="SELECT SCHEMA_NAME FROM INFORMATION_SCHEMA.SCHEMATA WHERE SCHEMA_NAME = '$name' LIMIT 1;"
-    existing=$(sa_exec mysql -- --defaults-extra-file="$SA_MYSQL_DEFAULTS_FILE" --batch --skip-column-names --execute="$query") || {
-        echo "db: could not check whether database exists" >&2
-        return 1
-    }
-    if [ "$existing" = "$name" ]; then
-        printf 'database already exists: %s\n' "$name"
-        return 0
+    if [[ -n "$bind_address" && "$bind_address" != "NULL" && "$bind_address" != *$'\n'* && "$bind_address" != *$'\r'* ]]; then
+        bind_out="$bind_address"; bind_confidence="CONFIRMED"
     fi
-    query="CREATE DATABASE IF NOT EXISTS \`$name\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
-    sa_exec mysql -- --defaults-extra-file="$SA_MYSQL_DEFAULTS_FILE" --batch --skip-column-names --execute="$query" || {
-        echo "db: create failed for $name" >&2
-        return 1
-    }
-    printf 'database created or already present: %s\n' "$name"
-}
-
-# Drop remains blocked until pre-drop backup and recovery are verified.
-sa_db_drop() {
-    local name=${1:-}
-    sa_db_validate_name "$name" || return $?
-    echo "db: DROP BLOCKED — pre-drop backup, dependency checks, confirmation, and verified rollback are not implemented; no database changes made" >&2
-    return 2
-}
-
-    if [[ $comment =~ $comment_pattern ]]; then
-        comment_safe=1
-    fi
-    comment_lc=${comment,,}
-    version_lc=${version,,}
-
-    if [[ $comment_lc == *percona* || $version_lc == *percona* ]]; then
-        engine="MySQL"
-        engine_conf="CONFIRMED"
-        distribution="Percona Server"
-        distribution_conf="CONFIRMED"
-    elif [[ $comment_lc == *mariadb* || $version_lc == *mariadb* ]]; then
-        engine="MariaDB"
-        engine_conf="CONFIRMED"
-        if (( comment_safe )) && [[ $comment_lc != "null" ]]; then
-            distribution=$comment
-            distribution_conf="CONFIRMED"
-        fi
-    elif [[ $comment_lc == *mysql* || $version_lc == *mysql* ]]; then
-        engine="MySQL"
-        engine_conf="CONFIRMED"
-        if (( comment_safe )) && [[ $comment_lc != "null" ]]; then
-            distribution=$comment
-            distribution_conf="CONFIRMED"
-        fi
-    fi
-
-    if [[ $version =~ ^[0-9][A-Za-z0-9._+-]*$ ]]; then
-        version_out=$version
-        version_conf="CONFIRMED"
-    fi
-
-    if [[ $port != "" && $port != "NULL" ]] && sa_validate_port "$port" >/dev/null 2>&1; then
-        port_out=$port
-        port_conf="CONFIRMED"
-    fi
-
-    if [[ $socket == /* && $socket != *
-sa_db_list() {
-    _sa_db_require_client || return $?
-    sa_exec mysql -- --defaults-extra-file="$SA_MYSQL_DEFAULTS_FILE" --batch --skip-column-names --execute='SHOW DATABASES;'
-}
-
-# sa_db_user_list -- read-only database account inventory; never selects password hashes.
-sa_db_user_list() {
-    _sa_db_require_client || return $?
-    sa_exec mysql -- --defaults-extra-file="$SA_MYSQL_DEFAULTS_FILE" --batch --skip-column-names --execute='SELECT User, Host FROM mysql.user ORDER BY User, Host;'
-}
-
-# sa_db_create <database-name> -- idempotent utf8mb4 database creation.
-sa_db_create() {
-    local name=${1:-} existing query
-    sa_db_validate_name "$name" || return $?
-    _sa_db_require_client || return $?
-    query="SELECT SCHEMA_NAME FROM INFORMATION_SCHEMA.SCHEMATA WHERE SCHEMA_NAME = '$name' LIMIT 1;"
-    existing=$(sa_exec mysql -- --defaults-extra-file="$SA_MYSQL_DEFAULTS_FILE" --batch --skip-column-names --execute="$query") || {
-        echo "db: could not check whether database exists" >&2
-        return 1
-    }
-    if [ "$existing" = "$name" ]; then
-        printf 'database already exists: %s\n' "$name"
-        return 0
-    fi
-    query="CREATE DATABASE IF NOT EXISTS \`$name\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
-    sa_exec mysql -- --defaults-extra-file="$SA_MYSQL_DEFAULTS_FILE" --batch --skip-column-names --execute="$query" || {
-        echo "db: create failed for $name" >&2
-        return 1
-    }
-    printf 'database created or already present: %s\n' "$name"
-}
-
-# Drop remains blocked until pre-drop backup and recovery are verified.
-sa_db_drop() {
-    local name=${1:-}
-    sa_db_validate_name "$name" || return $?
-    echo "db: DROP BLOCKED — pre-drop backup, dependency checks, confirmation, and verified rollback are not implemented; no database changes made" >&2
-    return 2
-}
-\n'* && $socket != *
-sa_db_list() {
-    _sa_db_require_client || return $?
-    sa_exec mysql -- --defaults-extra-file="$SA_MYSQL_DEFAULTS_FILE" --batch --skip-column-names --execute='SHOW DATABASES;'
-}
-
-# sa_db_user_list -- read-only database account inventory; never selects password hashes.
-sa_db_user_list() {
-    _sa_db_require_client || return $?
-    sa_exec mysql -- --defaults-extra-file="$SA_MYSQL_DEFAULTS_FILE" --batch --skip-column-names --execute='SELECT User, Host FROM mysql.user ORDER BY User, Host;'
-}
-
-# sa_db_create <database-name> -- idempotent utf8mb4 database creation.
-sa_db_create() {
-    local name=${1:-} existing query
-    sa_db_validate_name "$name" || return $?
-    _sa_db_require_client || return $?
-    query="SELECT SCHEMA_NAME FROM INFORMATION_SCHEMA.SCHEMATA WHERE SCHEMA_NAME = '$name' LIMIT 1;"
-    existing=$(sa_exec mysql -- --defaults-extra-file="$SA_MYSQL_DEFAULTS_FILE" --batch --skip-column-names --execute="$query") || {
-        echo "db: could not check whether database exists" >&2
-        return 1
-    }
-    if [ "$existing" = "$name" ]; then
-        printf 'database already exists: %s\n' "$name"
-        return 0
-    fi
-    query="CREATE DATABASE IF NOT EXISTS \`$name\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
-    sa_exec mysql -- --defaults-extra-file="$SA_MYSQL_DEFAULTS_FILE" --batch --skip-column-names --execute="$query" || {
-        echo "db: create failed for $name" >&2
-        return 1
-    }
-    printf 'database created or already present: %s\n' "$name"
-}
-
-# Drop remains blocked until pre-drop backup and recovery are verified.
-sa_db_drop() {
-    local name=${1:-}
-    sa_db_validate_name "$name" || return $?
-    echo "db: DROP BLOCKED — pre-drop backup, dependency checks, confirmation, and verified rollback are not implemented; no database changes made" >&2
-    return 2
-}
-\r'* && $socket != *
-sa_db_list() {
-    _sa_db_require_client || return $?
-    sa_exec mysql -- --defaults-extra-file="$SA_MYSQL_DEFAULTS_FILE" --batch --skip-column-names --execute='SHOW DATABASES;'
-}
-
-# sa_db_user_list -- read-only database account inventory; never selects password hashes.
-sa_db_user_list() {
-    _sa_db_require_client || return $?
-    sa_exec mysql -- --defaults-extra-file="$SA_MYSQL_DEFAULTS_FILE" --batch --skip-column-names --execute='SELECT User, Host FROM mysql.user ORDER BY User, Host;'
-}
-
-# sa_db_create <database-name> -- idempotent utf8mb4 database creation.
-sa_db_create() {
-    local name=${1:-} existing query
-    sa_db_validate_name "$name" || return $?
-    _sa_db_require_client || return $?
-    query="SELECT SCHEMA_NAME FROM INFORMATION_SCHEMA.SCHEMATA WHERE SCHEMA_NAME = '$name' LIMIT 1;"
-    existing=$(sa_exec mysql -- --defaults-extra-file="$SA_MYSQL_DEFAULTS_FILE" --batch --skip-column-names --execute="$query") || {
-        echo "db: could not check whether database exists" >&2
-        return 1
-    }
-    if [ "$existing" = "$name" ]; then
-        printf 'database already exists: %s\n' "$name"
-        return 0
-    fi
-    query="CREATE DATABASE IF NOT EXISTS \`$name\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
-    sa_exec mysql -- --defaults-extra-file="$SA_MYSQL_DEFAULTS_FILE" --batch --skip-column-names --execute="$query" || {
-        echo "db: create failed for $name" >&2
-        return 1
-    }
-    printf 'database created or already present: %s\n' "$name"
-}
-
-# Drop remains blocked until pre-drop backup and recovery are verified.
-sa_db_drop() {
-    local name=${1:-}
-    sa_db_validate_name "$name" || return $?
-    echo "db: DROP BLOCKED — pre-drop backup, dependency checks, confirmation, and verified rollback are not implemented; no database changes made" >&2
-    return 2
-}
-\t'* ]]; then
-        socket_out=$socket
-        socket_conf="CONFIRMED"
-    fi
-
-    if [[ -n $bind_address && ${bind_address,,} != "null" && $bind_address =~ ^[A-Za-z0-9_.:,*-]+$ ]]; then
-        bind_out=$bind_address
-        bind_conf="CONFIRMED"
-    fi
-
-    printf 'engine: %s\nengine_confidence: %s\n' "$engine" "$engine_conf"
-    printf 'distribution: %s\ndistribution_confidence: %s\n' "$distribution" "$distribution_conf"
-    printf 'version: %s\nversion_confidence: %s\n' "$version_out" "$version_conf"
-    printf 'server_port: %s\nserver_port_confidence: %s\n' "$port_out" "$port_conf"
-    printf 'server_socket: %s\nserver_socket_confidence: %s\n' "$socket_out" "$socket_conf"
-    printf 'configured_bind_address: %s\nconfigured_bind_address_confidence: %s\n' "$bind_out" "$bind_conf"
+    printf 'engine: %s\nengine_confidence: %s\ndistribution: %s\ndistribution_confidence: %s\n' "$engine" "$engine_confidence" "$distribution" "$distribution_confidence"
+    printf 'version: %s\nversion_confidence: %s\nserver_port: %s\nserver_port_confidence: %s\n' "$version_out" "$version_confidence" "$port_out" "$port_confidence"
+    printf 'server_socket: %s\nserver_socket_confidence: %s\nconfigured_bind_address: %s\nconfigured_bind_address_confidence: %s\n' "$socket_out" "$socket_confidence" "$bind_out" "$bind_confidence"
     printf 'actual_listener: UNKNOWN\nactual_listener_confidence: UNKNOWN\n'
 }
 
