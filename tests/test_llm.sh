@@ -27,6 +27,7 @@ while [ "$#" -gt 0 ]; do
 done
 [[ $url == "http://127.0.0.1:18080/v1/chat/completions" ]]
 [[ "$*" != *"test-provider-key-123456789"* ]]
+[[ -z ${STACKALIGN_LLM_API_KEY:-} ]]
 [[ $headers == @* && -f ${headers#@} ]]
 [[ $data == @* && -f ${data#@} ]]
 python3 - "${data#@}" <<'PY'
