@@ -15,6 +15,8 @@ export AUDIT_PLUGIN_DEST="$TMP/etc/audit/plugins.d/stackalign-honeytrap.conf"
 export FAIL2BAN_FILTER_DEST="$TMP/etc/fail2ban/filter.d/stackalign-honeytrap.conf"
 export FAIL2BAN_JAIL_DEST="$TMP/etc/fail2ban/jail.d/stackalign-honeytrap.conf"
 source "$ROOT/lib/honeytrap.sh"
+_honeytrap_root_chain_safe "/"
+if _honeytrap_root_chain_safe "/tmp" >/dev/null 2>&1; then echo "FAIL: group/world-writable ancestor accepted" >&2; exit 1; fi
 
 install_honeytrap
 [[ -f "$TRAP_FILE" && -f "$TRIGGER_SCRIPT" && -f "$AUDIT_RULE_DEST" && -f "$AUDIT_PLUGIN_DEST" ]]
