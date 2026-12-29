@@ -20,6 +20,70 @@
 : "${SA_TRUST_KEYRING:=/etc/stackalign/release-keyring.gpg}"
 : "${SA_INSTALL_DIR:=/opt/stackalign}"
 
+# Validate every path component without resolving through symlinks. When root
+# is the caller, every component must be root-owned and not writable by
+# group/other. A sticky, root-owned shared directory (for example /tmp) is
+# permitted as an ancestor only.
+_sa_su_path_chain() {
+  local p="${1:-}" kind="${2:-file}" current="/" component owner mode perm stat_out
+  local -a parts
+  [[ "$p" == /* && "$p" != *//* && "$p" != */ ]] || return 1
+  [[ ! "$p" =~ (^|/)\.\.?(/|$) ]] || return 1
+  IFS=/ read -r -a parts <<< "$p"
+
+  local last=$((${#parts[@]} - 1)) i
+  for ((i=0; i<${#parts[@]}; i++)); do
+    component="${parts[i]}"
+    [[ -n "$component" ]] || continue
+    current="${current%/}/$component"
+    [ ! -L "$current" ] || return 1
+
+    if (( i == last )); then
+      if [[ "$kind" == file ]]; then
+        [ -f "$current" ] || return 1
+      else
+        [ -d "$current" ] || return 1
+      fi
+    else
+      [ -d "$current" ] || return 1
+    fi
+
+    if [ "$(id -u)" -eq 0 ]; then
+      stat_out=$(stat -c '%u %a' -- "$current") || return 1
+      read -r owner mode <<< "$stat_out"
+      [ "$owner" = 0 ] || return 1
+      perm=$((8#$mode))
+      if (( (perm & 8#022) != 0 )); then
+        # Sticky shared directories protect root-owned children from rename/unlink.
+        if (( i == last )) || (( (perm & 8#1000) == 0 )); then
+          return 1
+        fi
+      fi
+    fi
+  done
+  return 0
+}
+
+_sa_su_trusted_path() {
+  _sa_su_path_chain "${1:-}" "${2:-file}"
+}
+
+_sa_su_safe_install_dir() {
+  local d="${SA_INSTALL_DIR:-}"
+  [[ "$d" == /* && "$d" != "/" && "$d" != *//* && "$d" != */ ]] || return 1
+  [[ ! "$d" =~ (^|/)\.\.?(/|$) ]] || return 1
+
+  # Root must never be redirected to an arbitrary tree by an inherited env var.
+  if [ "$(id -u)" -eq 0 ]; then
+    case "$d" in
+      /opt/*|/usr/local/*) ;;
+      *) return 1 ;;
+    esac
+  fi
+  _sa_su_path_chain "$d" dir
+}
+
+
 
 
 _sa_su_valid_version() { [[ "${1:-}" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.+~-][A-Za-z0-9.]+)?$ ]]; }
