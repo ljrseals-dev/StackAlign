@@ -169,7 +169,29 @@ _sa_parse() {
 }
 
 cmd_doctor() {
-  _sa_parse "" "$@"; [ ${#POS[@]} -eq 0 ] || _sa_die "unexpected argument: ${POS[0]}"
+  local section=all json=0 strict=0 arg
+  while [ $# -gt 0 ]; do
+    arg=$1; shift
+    case "$arg" in
+      --section) [ $# -gt 0 ] || _sa_die "--section needs a value"; section=$1; shift ;;
+      --json) json=1 ;;
+      --strict) strict=1 ;;
+      *) _sa_die "unexpected argument: $arg" ;;
+    esac
+  done
+  case "$section" in
+    repo)
+      source "$SA_ROOT/lib/repo_doctor.sh"
+      local -a repo_args=(--section repo)
+      [ "$json" -eq 0 ] || repo_args+=(--json)
+      [ "$strict" -eq 0 ] || repo_args+=(--strict)
+      sa_repo_doctor "${repo_args[@]}"
+      return $? ;;
+    all) ;;
+    *) _sa_die "unsupported doctor section: $section" ;;
+  esac
+  [ "$json" -eq 0 ] || _sa_die "--json currently requires --section repo"
+  [ "$strict" -eq 0 ] || _sa_die "--strict currently requires --section repo"
   local crit=0 daemon rpm_output="" rpm_rc=0
   echo "doctor: read-only (no changes made)"
   if [ -f "$SA_CONF_PATH" ]; then
