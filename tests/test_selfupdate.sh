@@ -89,7 +89,7 @@ make_bundle() {
     tar -czf "$dir/$ARTIFACT" -C "$dir/tree" "$BASE"
     {
         printf '# expires: %s\n' "$expiry"
-        sha256sum "$dir/$ARTIFACT"
+        (cd "$dir" && sha256sum -- "$ARTIFACT")
     } > "$dir/SHA256SUMS"
     gpg --batch --yes --quiet --pinentry-mode loopback --passphrase '' \
         --local-user "$signer" --detach-sign --output "$dir/SHA256SUMS.sig" "$dir/SHA256SUMS"
@@ -180,7 +180,7 @@ check_eq "previous install is retained" yes "$([ -f "$SA_INSTALL_DIR.prev/lib/ol
 
 # Verification failures must happen before the installation tree changes.
 assert_unchanged() {
-    local label=$1 dir=$2 expected=$3
+    local label=$1 expected=$2 dir=$3
     prepare_install
     local before
     before=$(sha256sum "$SA_INSTALL_DIR/lib/old.txt" | awk '{print $1}')
