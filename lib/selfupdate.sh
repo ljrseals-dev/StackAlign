@@ -31,6 +31,7 @@ sa_selfupdate_check() {
     echo "selfupdate: pass a candidate version to compare (no network call is made)"
     return 0
   fi
+  _sa_su_valid_version "$cur" || { echo "selfupdate: installed version is unknown or invalid; refusing comparison" >&2; return 2; }
   _sa_su_valid_version "$cand" || { echo "selfupdate: invalid version" >&2; return 64; }
   if [ "$cand" = "$cur" ]; then echo "selfupdate: already at $cand"; return 0; fi
   if [ "$(printf '%s\n%s\n' "$cur" "$cand" | sort -V | head -n1)" = "$cand" ]; then
@@ -97,6 +98,11 @@ sa_selfupdate_apply() {
   [ "$(grep -c '^# expires: ' "$sums")" -eq 1 ] || { echo "selfupdate: missing or duplicate expiry metadata" >&2; return 6; }
   local exp now; exp=$(sed -n 's/^# expires: //p' "$sums")
   [[ "$exp" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]] || { echo "selfupdate: malformed expiry" >&2; return 6; }
+  local normalized_exp
+  normalized_exp=$(date -u -d "$exp" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null) || {
+    echo "selfupdate: invalid calendar expiry" >&2; return 6;
+  }
+  [ "$normalized_exp" = "$exp" ] || { echo "selfupdate: invalid calendar expiry" >&2; return 6; }
   now=$(date -u +%Y-%m-%dT%H:%M:%SZ)
   [[ "$now" < "$exp" ]] || { echo "selfupdate: signed metadata expired" >&2; return 6; }
 
