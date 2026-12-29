@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Copyright (c) 2026 Lewis James Seals Jr.
+# SPDX-License-Identifier: MIT
+# Author: Lewis James Seals Jr.
+# Repository: https://github.com/ljrseals-dev/StackAlign
+# Read-only auditd runtime and persistent-rule evidence audit.
+set -euo pipefail
+
+insufficient() { printf 'INSUFFICIENT_EVIDENCE: %s\n' "$*" >&2; exit 2; }
+fail() { printf 'FAIL: %s\n' "$*" >&2; exit 1; }
+
+command -v systemctl >/dev/null 2>&1 || insufficient "systemctl is unavailable"
+command -v auditctl >/dev/null 2>&1 || insufficient "auditctl is unavailable"
+systemctl is-enabled --quiet auditd || fail "auditd is not enabled"
+systemctl is-active --quiet auditd || fail "auditd is not active"
+
+status=$(auditctl -s 2>/dev/null) || insufficient "cannot read kernel audit status"
+enabled=$(awk '$1 == "enabled" {print $2}' <<<"$status")
+[[ -n "$enabled" ]] || insufficient "kernel audit enabled state is missing"
+[[ "$enabled" == "1" || "$enabled" == "2" ]] || fail "kernel audit is disabled (enabled=$enabled)"
+
+loaded=$(auditctl -l 2>/dev/null) || insufficient "cannot list loaded audit rules"
+[[ -n "$loaded" && "$loaded" != "No rules" ]] || fail "no loaded audit rules were reported"
+
+persistent_count=0
+for file in /etc/audit/rules.d/*.rules /etc/audit/audit.rules; do
+    [[ -f "$file" && -r "$file" ]] || continue
+    count=$(grep -Ev '^[[:space:]]*(#|$)' "$file" | wc -l)
+    persistent_count=$((persistent_count + count))
+done
+(( persistent_count > 0 )) || insufficient "no readable persistent audit rules found"
+
+printf 'PASS: auditd enabled and active; kernel audit enabled=%s; persistent_rule_lines=%s. Rule completeness is NOT assessed.\n' "$enabled" "$persistent_count"
