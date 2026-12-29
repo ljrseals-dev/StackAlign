@@ -31,5 +31,5 @@ while IFS= read -r zone; do
     printf '%s\n' "$details" | sed -n '1,12p'
 done < <(printf '%s\n' "$active_zones" | awk 'NF && $1 !~ /^interfaces:|^sources:|^services:|^ports:|^protocols:|^forward:/ {print $1}')
 
-(( zone_count > 0 )) || insufficient "could not identify active zone names"
+[[ "$zone_count" -gt 0 ]] || insufficient "could not identify active zone names"
 printf 'PASS: firewalld is running and %s active zone(s) were queried. Rule effectiveness and network reachability are NOT established by this audit.\n' "$zone_count"
