@@ -122,7 +122,7 @@ OLD
     SA_TRUST_FPR_FILE="$T/pinned.fpr"
     SA_TRUST_KEYRING="$T/trusted.gpg"
     rm -f -- "$SA_TRUST_FPR_FILE" "$SA_TRUST_KEYRING"
-    printf '%s\\n' "$FPR" > "$SA_TRUST_FPR_FILE"
+    printf '%s\n' "$FPR" > "$SA_TRUST_FPR_FILE"
     gpg --batch --export "$FPR" > "$SA_TRUST_KEYRING"
     chmod 600 "$SA_TRUST_FPR_FILE" "$SA_TRUST_KEYRING"
     export SA_TRUST_FPR_FILE SA_TRUST_KEYRING
