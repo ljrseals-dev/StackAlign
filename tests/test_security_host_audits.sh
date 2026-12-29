@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: MIT
 # Author: Lewis James Seals Jr.
 # Repository: https://github.com/ljrseals-dev/StackAlign
-# Isolated negative tests: verify audits never invoke mutating commands.
+# Isolated fixture tests: audit scripts are read-only and fail closed.
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 tmp=$(mktemp -d)
@@ -38,7 +38,7 @@ cat >"$tmp/bin/auditctl" <<'MOCK'
 #!/usr/bin/env bash
 case "$1" in
   -s) printf 'enabled 1\n' ;;
-  -l) printf '-w /etc/passwd -p wa -k identity\n' ;;
+  -l) printf '%s\n' '-w /etc/passwd -p wa -k identity' ;;
   *) exit 93 ;;
 esac
 MOCK
@@ -48,15 +48,26 @@ printf '%s\n' '-w /etc/passwd -p wa -k identity' >"$tmp/etc/audit/rules.d/identi
 
 export PATH="$tmp/bin:/usr/bin:/bin"
 export SSHD_CONFIG="$tmp/sshd_config"
-export MOCK_AUDIT_RULES_DIR="$tmp/etc/audit/rules.d"
+export AUDIT_RULES_DIR="$tmp/etc/audit/rules.d"
+export AUDIT_RULES_FILE="$tmp/etc/audit/audit.rules"
 
-# auditd reads the host-standard path; this fixture test instead proves
-# non-mutation and command boundaries via shell tracing of the fake tools.
 "$ROOT/security/audit-firewall.sh" >/dev/null
 "$ROOT/security/validate-ssh.sh" >/dev/null
-# No write-capable system command is provided by the fixture PATH.
-if grep -R -nE 'systemctl (disable|stop|mask|restart|start|enable)|firewall-cmd .*--(add|remove|reload|complete-reload)|(^|[[:space:]])(tee|install|mv|rm)[[:space:]]' "$ROOT/security/audit-firewall.sh" "$ROOT/security/validate-ssh.sh" "$ROOT/security/audit-auditd.sh"; then
+"$ROOT/security/audit-auditd.sh" >/dev/null
+
+# Negative tests: each auditor must reject missing evidence without mutation.
+if PATH="$tmp/bin:/usr/bin:/bin" env -u AUDIT_RULES_DIR AUDIT_RULES_DIR="$tmp/missing" \
+    AUDIT_RULES_FILE="$tmp/missing.rules" "$ROOT/security/audit-auditd.sh" >/dev/null 2>&1; then
+    echo "FAIL: auditd audit accepted missing persistent-rule evidence" >&2
+    exit 1
+else
+    rc=$?
+    [[ "$rc" -eq 2 ]] || { echo "FAIL: expected auditd exit 2, got $rc" >&2; exit 1; }
+fi
+
+if grep -R -nE 'systemctl (disable|stop|mask|restart|start|enable)|firewall-cmd .*--(add|remove|reload|complete-reload)|(^|[[:space:]])(tee|install|mv|rm)[[:space:]]' \
+    "$ROOT/security/audit-firewall.sh" "$ROOT/security/validate-ssh.sh" "$ROOT/security/audit-auditd.sh"; then
     echo "FAIL: mutating command pattern found in audit scripts" >&2
     exit 1
 fi
-echo "security host-audit negative checks: PASS (firewall and SSH fixture audits; mutation scan)"
+echo "security host-audit fixture and negative checks: PASS"
