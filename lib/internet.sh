@@ -12,10 +12,10 @@ sa_internet_die() { echo "stackalign internet: $*" >&2; return 1; }
 # Publish a completed preferences file without following a final-component
 # symlink to a directory. GNU mv -T treats the destination as a file path.
 sa_internet_publish_config() {
-  local tmp=${1:-} config=${2:-} parent tmp_parent parent_real tmp_real
+  local tmp=${1:-} config=${2:-} parent parent_real tmp_real
   [[ $config == /* && $config != *//* && $config != */ && ! $config =~ (^|/)\.\.(/|$) ]] || return 64
   [[ $tmp == /* && $tmp != *//* && $tmp != */ && ! $tmp =~ (^|/)\.\.(/|$) && -f $tmp && ! -L $tmp ]] || return 64
-  parent=${config%/*}; tmp_parent=${tmp%/*}
+  parent=${config%/*}
   parent_real=$(/usr/bin/realpath -e -- "$parent" 2>/dev/null) || return 1
   tmp_real=$(/usr/bin/realpath -e -- "$tmp" 2>/dev/null) || return 1
   [[ $parent_real == "$parent" && ${tmp_real%/*} == "$parent_real" ]] || {
