@@ -188,3 +188,8 @@ Do not describe a feature as complete until the implementation and required vali
 MIT. See [LICENSE](LICENSE).
 
 | Local LLM runtime | Read-only loopback Ollama status/model inventory and private planner config; model pull remains blocked pending SHA-256 pinning | No runtime install, service enablement, or model download is performed by StackAlign. |
+
+
+## Honey Trap staging
+
+The optional Honey Trap module stages a synthetic decoy marker and auditd/Fail2Ban configuration only. Automatic banning is disabled by default; the Fail2Ban jail remains disabled. StackAlign does not activate, reload, restart, or remove these files. See [Honey Trap security boundary](docs/HONEYTRAP-SECURITY.md). This feature is experimental and does not establish live enforcement.
