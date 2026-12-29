@@ -49,6 +49,8 @@ JSON
 cp "$LLM_TEST_RESPONSE" "$TMP/valid-response.json"
 OUT=$(sa_llm_plan "Please check whether my server is healthy")
 [[ $OUT == *'"type": "health_check"'* ]]
+CLI_OUT=$(bash "$ROOT/bin/stackalign" agent plan "Please check whether my server is healthy")
+[[ $CLI_OUT == *'"type": "health_check"'* ]]
 [[ $OUT == *'"No host state was inspected."'* ]]
 echo "ok   LLM plan accepts a valid constrained health-check proposal"
 
@@ -104,3 +106,9 @@ cp "$TMP/valid-response.json" "$LLM_TEST_RESPONSE"
 OUT=$(sa_llm_plan "Explain the local health-check capability")
 [[ $OUT == *'"type": "health_check"'* ]]
 echo "ok   local OpenAI-compatible endpoint works without an API key"
+
+unset STACKALIGN_LLM_BASE_URL STACKALIGN_LLM_MODEL
+if sa_llm_plan "check server" >/dev/null 2>&1; then
+  echo "FAIL: implicit default provider was selected" >&2; exit 1
+fi
+echo "ok   no provider is selected unless URL and model are explicit"
