@@ -66,16 +66,16 @@ sa_service_reload_safe() {  # <name> <snapshot-id>
   echo "reload_safe: $name unhealthy, rolling back $snap" >&2
   if ! sa_history_rollback "$snap"; then
     echo "CRITICAL: rollback failed; manual intervention required ($name)" >&2
-    exit 99
+    return 99
   fi
   if ! sa_service_restart "$name"; then
     echo "CRITICAL: restart failed after rollback; manual intervention required ($name)" >&2
-    exit 99
+    return 99
   fi
   if sa_service_health "$name"; then
     echo "reload_safe: $name healthy after rollback; change NOT applied" >&2
     return 1
   fi
   echo "CRITICAL: manual intervention required ($name unhealthy after rollback)" >&2
-  exit 99
+  return 99
 }
