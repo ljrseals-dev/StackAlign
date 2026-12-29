@@ -24,6 +24,7 @@ StackAlign is an experimental project for EL-family Linux systems. It provides a
 | EL9 LEMP bootstrap | Plan/apply path for distribution-packaged Nginx, MariaDB, and PHP-FPM | EL9 x86_64 scope; experimental and not production-validated. |
 | Hosting and vhosts | Read-only Nginx/Apache inventory and diagnostics; hosting plans | Site lifecycle and independent-tenant isolation remain gated. |
 | Database | Read-only inventory and guarded database creation | User grants and destructive drop are not implemented. |
+| Local state | Optional SQLite task ledger with pending/running/succeeded/failed transitions and an event history | Local state only; initialization and task writes require explicit `--apply`; protect the database and parent directory. |
 | Backups | Logical/physical backup creation, listing, and limited artifact checks | Restore, encryption, retention, off-host replication, and disaster recovery remain gated. |
 | Configuration | INI configuration is parsed as data; `sa_config_write_atomic` provides a schema-agnostic atomic file-replacement primitive | The writer is not wired to a CLI or finalized product schema; it does not provide fsync/power-loss durability. |
 | Agent integration | Optional `stackalign agent ask` sends read-only doctor/inventory context to a configured sidecar; model output is displayed, never executed | This is a planning-only client, not an LLM hosting/runtime manager or autonomous host agent. Remote HTTPS requires explicit opt-in. |
