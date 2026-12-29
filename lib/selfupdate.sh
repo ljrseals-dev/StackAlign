@@ -16,7 +16,6 @@
 # Exit codes: 0 ok | 1 failure | 2 blocked | 4 signature/key | 5 checksum
 #             6 expired/missing metadata | 7 downgrade refused | 64 usage
 
-SA_RELEASE_BASE_DEFAULT="https://github.com/ljrseals-dev/StackAlign/releases/download"
 : "${SA_TRUST_FPR_FILE:=/etc/stackalign/release-signing.fpr}"
 : "${SA_TRUST_KEYRING:=/etc/stackalign/release-keyring.gpg}"
 : "${SA_INSTALL_DIR:=/opt/stackalign}"
