@@ -140,7 +140,7 @@ install_desktop_honeytrap() {
     [[ -d $dir && ! -L $dir ]] || continue
     _honeytrap_safe_path "$dir" || { /usr/bin/rm -f -- "$rules"; _honeytrap_die "refusing non-canonical monitored directory: $dir"; return 1; }
     canonical=$(/usr/bin/realpath -e -- "$dir" 2>/dev/null) || { /usr/bin/rm -f -- "$rules"; return 1; }
-    [[ $canonical == "$dir" && $dir != *[[:space:],:]* ]] || { /usr/bin/rm -f -- "$rules"; _honeytrap_die "unsafe monitored directory: $dir"; return 1; }
+    [[ $canonical == "$dir" && $dir != *[[:space:],:=\"]* ]] || { /usr/bin/rm -f -- "$rules"; _honeytrap_die "unsafe monitored directory: $dir"; return 1; }
     printf '%s\n' "-a always,exit -F dir=$dir/ -F perm=$perm -F key=$key" >> "$rules"
     count=$((count + 1))
   done
