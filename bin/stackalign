@@ -121,7 +121,7 @@ _sa_cmd_help() {
     internet) printf 'stackalign internet  [M2b]\n  interactive internet access preferences and read-only planning\n' ;;
     hosting) printf 'stackalign hosting  [M2b]\n  hosting scope prompt, plans, and read-only inspection\n' ;;
     agent) printf 'stackalign agent  [M2b]\n  Pinecone Neural planning sidecar: status or ask (read-only)\n' ;;
-    honeytrap) printf 'stackalign honeytrap  [M3]\n  install [--apply]|status|credentials; remove/activate blocked\n' ;;
+    honeytrap) printf 'stackalign honeytrap  [M3]\n  install [--apply]|status|credentials; automatic bans disabled by default; remove/activate blocked\n' ;;
     sftp) printf 'stackalign sftp  [M3]\n  chrooted key-only SFTP account management\n' ;;
     egress) printf 'stackalign egress  [M4]\n  outbound firewall and passive LAN audit\n' ;;
     contain) printf 'stackalign contain  [M4]\n  evidence preservation before rebuild\n' ;;
