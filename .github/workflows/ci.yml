@@ -5,6 +5,9 @@
 #
 # Historical CI evidence is revision-specific and is not real-host acceptance.
 name: ci
+concurrency:
+  group: stackalign-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 on:
   push:
     branches: [main]
