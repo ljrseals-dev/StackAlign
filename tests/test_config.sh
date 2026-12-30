@@ -153,7 +153,7 @@ replacement_inode=$(/usr/bin/stat -c '%d:%i' "$race_replacement")
 [ "$old_inode" != "$replacement_inode" ] || { bad "race fixture uses a distinct replacement inode"; }
 (
   for ((i=0; i<200; i++)); do
-    staged=$(/usr/bin/find "$T" -maxdepth 1 -name '.new.conf.stackalign.*' -print -quit)
+    staged=$(/usr/bin/find "$T" -maxdepth 1 -type f -name '.new.conf.stackalign.*' -print -quit)
     if [ -n "$staged" ]; then
       /usr/bin/mv -fT -- "$race_replacement" "$newcfg"
       exit 0
