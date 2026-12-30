@@ -82,6 +82,13 @@ chmod 0600 "$T/good.conf"
 sa_config_load "$T/good.conf" >/dev/null 2>&1
 [ "$?" -eq 0 ] && ok "loader accepts owner-controlled private configuration" || bad "loader accepts owner-controlled private configuration"
 
+if [ "${EUID:-1}" -eq 0 ] && command -v chown >/dev/null 2>&1; then
+  cp "$T/good.conf" "$T/untrusted-owner.conf"
+  chown 65534:65534 "$T/untrusted-owner.conf"
+  sa_config_load "$T/untrusted-owner.conf" >/dev/null 2>&1
+  [ "$?" -ne 0 ] && ok "root refuses non-root-owned configuration" || bad "root refuses non-root-owned configuration"
+fi
+
 # Atomic persistence primitive: schema validation remains the caller's job.
 # New files are private, existing metadata is preserved, and unsafe targets fail closed.
 newcfg="$T/new.conf"
