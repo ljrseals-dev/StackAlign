@@ -154,8 +154,8 @@ sa_config_write_atomic() (
     exit 64
   fi
 
-  parent=$(dirname -- "$requested")
-  base=$(basename -- "$requested")
+  parent=$(/usr/bin/dirname -- "$requested")
+  base=$(/usr/bin/basename -- "$requested")
   case $base in ''|.|..) echo "config: invalid target basename" >&2; exit 64 ;; esac
   resolved_parent=$(/usr/bin/realpath -e -- "$parent" 2>/dev/null) || {
     echo "config: parent directory does not exist or is inaccessible" >&2
@@ -183,21 +183,21 @@ sa_config_write_atomic() (
   fi
 
   lock="$parent/.$base.stackalign.lock"
-  if ! (umask 077; mkdir -- "$lock") 2>/dev/null; then
+  if ! (umask 077; /usr/bin/mkdir -- "$lock") 2>/dev/null; then
     echo "config: writer lock exists; refusing concurrent or stale writer: $lock" >&2
     exit 75
   fi
 
   tmp=""
   _sa_config_write_cleanup() {
-    [ -z "$tmp" ] || rm -f -- "$tmp"
-    rmdir -- "$lock" 2>/dev/null || :
+    [ -z "$tmp" ] || /usr/bin/rm -f -- "$tmp"
+    /usr/bin/rmdir -- "$lock" 2>/dev/null || :
   }
   trap _sa_config_write_cleanup EXIT
   trap 'exit 1' HUP INT TERM
 
   if [ -e "$target" ]; then
-    metadata=$(stat -c '%u %g %a %d:%i' -- "$target") || exit 1
+    metadata=$(/usr/bin/stat -c '%u %g %a %d:%i' -- "$target") || exit 1
     read -r uid gid mode original_id <<< "$metadata"
     [[ $uid == "${EUID:-1}" ]] && (( (8#$mode & 022) == 0 )) || {
       echo "config: existing target must be owned by the effective user and not group/world writable" >&2
@@ -205,21 +205,21 @@ sa_config_write_atomic() (
     }
   fi
 
-  tmp=$(umask 077; mktemp -- "$parent/.$base.stackalign.XXXXXX") || {
+  tmp=$(umask 077; /usr/bin/mktemp -- "$parent/.$base.stackalign.XXXXXX") || {
     echo "config: cannot create staged file in $parent" >&2
     exit 1
   }
-  if ! cat > "$tmp"; then
+  if ! /usr/bin/cat > "$tmp"; then
     echo "config: failed to write staged content" >&2
     exit 1
   fi
 
   if [ -n "$original_id" ]; then
-    if ! chown "$uid:$gid" -- "$tmp"; then
+    if ! /usr/bin/chown "$uid:$gid" -- "$tmp"; then
       echo "config: cannot preserve target ownership" >&2
       exit 1
     fi
-    if ! chmod "$mode" -- "$tmp"; then
+    if ! /usr/bin/chmod "$mode" -- "$tmp"; then
       echo "config: cannot preserve target mode" >&2
       exit 1
     fi
@@ -227,7 +227,7 @@ sa_config_write_atomic() (
       echo "config: target type changed while staging; refusing replacement" >&2
       exit 1
     fi
-    current_id=$(stat -c '%d:%i' -- "$target") || exit 1
+    current_id=$(/usr/bin/stat -c '%d:%i' -- "$target") || exit 1
     if [ "$current_id" != "$original_id" ]; then
       echo "config: target changed while staging; refusing replacement" >&2
       exit 1
@@ -237,10 +237,10 @@ sa_config_write_atomic() (
       echo "config: target appeared while staging; refusing replacement" >&2
       exit 1
     fi
-    chmod 0600 -- "$tmp" || exit 1
+    /usr/bin/chmod 0600 -- "$tmp" || exit 1
   fi
 
-  if ! mv -fT -- "$tmp" "$target"; then
+  if ! /usr/bin/mv -fT -- "$tmp" "$target"; then
     echo "config: atomic replacement failed" >&2
     exit 1
   fi
