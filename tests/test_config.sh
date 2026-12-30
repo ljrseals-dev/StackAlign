@@ -72,6 +72,13 @@ sa_config_load "$T/good-link.conf" >/dev/null 2>&1
 ln -s "$T" "$T/linkdir"
 sa_config_load "$T/linkdir/good.conf" >/dev/null 2>&1
 [ "$?" -ne 0 ] && ok "loader refuses symlinked parent" || bad "loader refuses symlinked parent"
+mkdir "$T/unsafe-config-dir"
+chmod 0777 "$T/unsafe-config-dir"
+cp "$T/good.conf" "$T/unsafe-config-dir/config.conf"
+sa_config_load "$T/unsafe-config-dir/config.conf" >/dev/null 2>&1
+rc=$?
+chmod 0700 "$T/unsafe-config-dir"
+[ "$rc" -ne 0 ] && ok "loader refuses group/world-writable parent directory" || bad "loader refuses group/world-writable parent directory"
 sa_config_load "$T/../$(basename "$T")/good.conf" >/dev/null 2>&1
 [ "$?" -ne 0 ] && ok "loader refuses non-canonical path traversal" || bad "loader refuses non-canonical path traversal"
 chmod 0666 "$T/good.conf"
