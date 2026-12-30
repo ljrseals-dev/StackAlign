@@ -126,7 +126,7 @@ class EvidenceTests(unittest.TestCase):
             validate(data)
 
     def test_relative_manifest_path_is_rejected(self):
-        with self.assertRaisesRegex(ManifestError, "absolute path"):
+        with self.assertRaisesRegex(ManifestError, "must be absolute"):
             load_manifest("manifest.json")
 
 
