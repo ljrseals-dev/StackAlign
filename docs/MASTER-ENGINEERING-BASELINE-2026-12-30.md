@@ -9,6 +9,8 @@
 
 This is a point-in-time source/PR/CI reconciliation. It is not a real-host certification, security certification, backup recovery attestation, or release approval. A source declaration or merged PR is not operational acceptance.
 
+The complete baseline branch and pull-request name inventory, including head SHAs, base/head branches, merge/draft states, and relevant CI runs, is recorded in [the repository inventory appendix](STACKALIGN-REPOSITORY-INVENTORY-2026-12-30.md).
+
 ## 1. Baseline and repository reconciliation
 
 - Baseline `main`: `721d86936278b92eac9c34aee3ef26982f1a48c1`.
