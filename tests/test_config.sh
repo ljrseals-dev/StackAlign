@@ -64,6 +64,24 @@ sa_config_load "$T/missing.conf" 2>/dev/null
 sa_config_load 2>/dev/null
 { [ $? -ne 0 ] && [ "${#SA_CONF[@]}" -eq 0 ]; } && ok "missing argument rejected" || bad "missing argument rejected"
 
+
+# Input-path trust boundary: no relative, symlinked, non-canonical, or writable config.
+ln -s "$T/good.conf" "$T/good-link.conf"
+sa_config_load "$T/good-link.conf" >/dev/null 2>&1
+[ "$?" -ne 0 ] && ok "loader refuses final-component symlink" || bad "loader refuses final-component symlink"
+ln -s "$T" "$T/linkdir"
+sa_config_load "$T/linkdir/good.conf" >/dev/null 2>&1
+[ "$?" -ne 0 ] && ok "loader refuses symlinked parent" || bad "loader refuses symlinked parent"
+sa_config_load "$T/../$(basename "$T")/good.conf" >/dev/null 2>&1
+[ "$?" -ne 0 ] && ok "loader refuses non-canonical path traversal" || bad "loader refuses non-canonical path traversal"
+chmod 0666 "$T/good.conf"
+sa_config_load "$T/good.conf" >/dev/null 2>&1
+rc=$?
+chmod 0600 "$T/good.conf"
+[ "$rc" -ne 0 ] && ok "loader refuses group/world-writable configuration" || bad "loader refuses group/world-writable configuration"
+sa_config_load "$T/good.conf" >/dev/null 2>&1
+[ "$?" -eq 0 ] && ok "loader accepts owner-controlled private configuration" || bad "loader accepts owner-controlled private configuration"
+
 # Atomic persistence primitive: schema validation remains the caller's job.
 # New files are private, existing metadata is preserved, and unsafe targets fail closed.
 newcfg="$T/new.conf"
@@ -101,5 +119,29 @@ PATH="$T/failbin:$PATH" sa_config_write_atomic "$newcfg" </dev/null >/dev/null 2
 rc=$?
 { [ "$rc" -ne 0 ] && [ "$(cat "$newcfg")" = preserved ]; } && ok "atomic writer keeps old file after staged write failure" || bad "atomic writer keeps old file after staged write failure"
 [ -z "$(find "$T" -maxdepth 1 -name '.new.conf.stackalign.*' -print -quit)" ] && ok "atomic writer cleans staged files" || bad "atomic writer cleans staged files"
+
+
+# Writer refuses symlinked or unsafe parent directories.
+mkdir "$T/unsafe-parent"
+chmod 0777 "$T/unsafe-parent"
+printf 'unsafe\n' | sa_config_write_atomic "$T/unsafe-parent/new.conf" >/dev/null 2>&1
+rc=$?
+chmod 0700 "$T/unsafe-parent"
+[ "$rc" -ne 0 ] && ok "atomic writer refuses group/world-writable parent" || bad "atomic writer refuses group/world-writable parent"
+printf 'unsafe\n' | sa_config_write_atomic "$T/linkdir/new.conf" >/dev/null 2>&1
+[ "$?" -ne 0 ] && ok "atomic writer refuses symlinked parent path" || bad "atomic writer refuses symlinked parent path"
+
+# Deterministic non-cooperating replacement during staging must not overwrite the replacement.
+mkdir "$T/racebin"
+cat > "$T/racebin/cat" <<'EOF'
+#!/usr/bin/env bash
+rm -f -- "$RACE_TARGET"
+printf 'concurrent replacement\n' > "$RACE_TARGET"
+exec /usr/bin/cat "$@"
+EOF
+chmod 0700 "$T/racebin/cat"
+PATH="$T/racebin:$PATH" RACE_TARGET="$newcfg" sa_config_write_atomic "$newcfg" <<< 'writer content' >/dev/null 2>&1
+rc=$?
+{ [ "$rc" -ne 0 ] && [ "$(cat "$newcfg")" = "concurrent replacement" ]; } && ok "atomic writer detects target replacement during staging" || bad "atomic writer detects target replacement during staging"
 
 echo "passed=$pass failed=$fail"; [ "$fail" -eq 0 ]
