@@ -47,8 +47,8 @@ sa_config_load() {  # <file>
     _sa_config_error "config: cannot inspect input ownership and permissions"; return 1;
   }
   read -r mode owner <<< "$metadata"
-  [[ $owner == "${EUID:-1}" ]] && (( (8#$mode & 022) == 0 )) || {
-    _sa_config_error "config: input must be owned by the effective user and not group/world writable"; return 1;
+  [[ $owner == "${EUID:-1}" || ( ${EUID:-1} -ne 0 && $owner == 0 ) ]] && (( (8#$mode & 022) == 0 )) || {
+    _sa_config_error "config: input must be owned by the effective user (or root for non-root inspection) and not group/world writable"; return 1;
   }
   while IFS= read -r line || [ -n "$line" ]; do
     n=$((n+1))
