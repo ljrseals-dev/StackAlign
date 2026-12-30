@@ -29,8 +29,8 @@ test:
 	done; \
 	echo "=== tests/test_tune_math.py (PROVISIONAL tuner)"; \
 	python3 -I tests/test_tune_math.py || { echo "SUITE FAILED: tests/test_tune_math.py"; fail=1; }; \
-\techo "=== tests/test_capability_evidence.py"; \
-\tpython3 -I tests/test_capability_evidence.py || { echo "SUITE FAILED: tests/test_capability_evidence.py"; fail=1; }; \
+	echo "=== tests/test_capability_evidence.py"; \
+	python3 -I tests/test_capability_evidence.py || { echo "SUITE FAILED: tests/test_capability_evidence.py"; fail=1; }; \
 	if [ $$fail -ne 0 ]; then echo "RESULT: FAIL"; exit 1; else echo "RESULT: all suites passed"; fi
 
 # Additive timing entry point; the canonical test target above is unchanged.
