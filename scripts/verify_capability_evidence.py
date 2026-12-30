@@ -85,6 +85,8 @@ def load_manifest(path: str) -> dict[str, Any]:
 
 
 def validate(data: dict[str, Any]) -> list[str]:
+    if not isinstance(data, dict):
+        raise ManifestError("manifest root must be an object")
     _keys(data, TOP_KEYS, "manifest")
     if type(data.get("schema_version")) is not int or data.get("schema_version") != 1:
         raise ManifestError("schema_version must be integer 1")
@@ -118,8 +120,18 @@ def validate(data: dict[str, Any]) -> list[str]:
                 raise ManifestError(f"{sw}: must be an object")
             _keys(source, SOURCE_KEYS, sw)
             source_path = _nonempty(source.get("path"), f"{sw}.path")
-            if source_path.startswith("/") or ".." in Path(source_path).parts:
-                raise ManifestError(f"{sw}.path: must be a repository-relative safe path")
+            # Treat source references as canonical POSIX repository paths on every host.
+            # Reject Windows separators/drives, empty components, dot components, and
+            # control characters; never resolve or open the referenced path.
+            parts = source_path.split("/")
+            if (
+                source_path.startswith("/")
+                or "\\\\" in source_path
+                or ":" in source_path
+                or any(part in {"", ".", ".."} for part in parts)
+                or any(ord(char) < 32 or ord(char) == 127 for char in source_path)
+            ):
+                raise ManifestError(f"{sw}.path: must be a canonical repository-relative POSIX path")
             sha = _nonempty(source.get("commit_sha"), f"{sw}.commit_sha")
             if not HEX40.fullmatch(sha):
                 raise ManifestError(f"{sw}.commit_sha: invalid commit SHA")
