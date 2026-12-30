@@ -5,7 +5,7 @@
 # Repository: https://github.com/ljrseals-dev/StackAlign
 # tests/test_config_cli.sh -- read-only config validation command tests.
 set -euo pipefail
-ROOT=$(/usr/bin/dirname -- "$(readlink -f -- "$0")")
+ROOT=$(/usr/bin/dirname -- "$(/usr/bin/readlink -f -- "$0")")
 ROOT=$(/usr/bin/dirname -- "$ROOT")
 TMP=$(/usr/bin/mktemp -d)
 trap '/usr/bin/rm -rf -- "$TMP"' EXIT
