@@ -204,9 +204,9 @@ P2 measurements/performance follow P0/P1 acceptance.
 
 - PR: [#122](https://github.com/ljrseals-dev/StackAlign/pull/122)
 - Branch: `stackalign/p0-config-validation-hardening`
-- Current head at this report: `6631e81deeccb06b5f9afd8ff02ff4d6b6ea0e38`
-- Initial run [#52700866479](https://github.com/ljrseals-dev/StackAlign/actions/runs/52700866479) failed the first race-test fixture. The test was corrected to rename a pre-created distinct inode rather than unlink/recreate and risk inode reuse.
-- Run [#52701454319](https://github.com/ljrseals-dev/StackAlign/actions/runs/52701454319) on the current head: attempt 1 had a Rocky Linux 9 dependency-repository failure before checkout/tests (`sqlite` required `sqlite-libs = 3.34.1-13.el9_9`, unavailable from that mirror). Attempt 2 re-ran the failed job and completed successfully: all 9 jobs passed at the exact head. Ubuntu `make security`, `make lint` (ShellCheck), `make headers`, and `make test` passed; AlmaLinux 9/10, Rocky Linux 9/10, and CentOS Stream 9 fixture jobs passed; Python harness/goldens passed; experimental C++ build passed as a non-authoritative signal.
+- Current head at this report: `950ebd66f80170178951f989a2db6dd9ef7de3cd`
+- Initial run [#52700866479](https://github.com/ljrseals-dev/StackAlign/actions/runs/52700866479) exposed a nondeterministic race-test fixture; later attempts exposed fixture synchronization issues. The test was changed to use process substitution and a barrier, and the writer now invokes fixed absolute system utility paths.
+- Exact-head run [#52703140029](https://github.com/ljrseals-dev/StackAlign/actions/runs/52703140029) passed all 9 jobs at head `950ebd66f80170178951f989a2db6dd9ef7de3cd`. Ubuntu `make security`, `make lint` (ShellCheck), `make headers`, and `make test` passed; `bash -n` passed for 119 shell files; configuration tests reported 35 passed/0 failed and the CLI validation suite passed. AlmaLinux 9/10, Rocky Linux 9/10, and CentOS Stream 9 fixture jobs passed; Python harness/goldens passed; experimental C++ build passed as a non-authoritative signal.
 - Local clone/test execution was **NOT RUN** because the container could not resolve `github.com`.
 - Disposable EL real-host installation, restore, SELinux, systemd, TLS, and tenant-isolation acceptance: **NOT RUN**.
 
