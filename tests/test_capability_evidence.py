@@ -113,6 +113,18 @@ class EvidenceTests(unittest.TestCase):
             with self.assertRaises(ManifestError):
                 load_manifest(str(link))
 
+    def test_malformed_status_type_is_rejected(self):
+        data = manifest()
+        data["capabilities"][0]["status"] = []
+        with self.assertRaisesRegex(ManifestError, "unsupported status"):
+            validate(data)
+
+    def test_boolean_schema_version_is_rejected(self):
+        data = manifest()
+        data["schema_version"] = True
+        with self.assertRaisesRegex(ManifestError, "schema_version"):
+            validate(data)
+
     def test_relative_manifest_path_is_rejected(self):
         with self.assertRaisesRegex(ManifestError, "absolute path"):
             load_manifest("manifest.json")
