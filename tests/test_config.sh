@@ -156,6 +156,7 @@ replacement_inode=$(/usr/bin/stat -c '%d:%i' "$race_replacement")
     staged=$(/usr/bin/find "$T" -maxdepth 1 -type f -name '.new.conf.stackalign.*' -print -quit)
     if [ -n "$staged" ]; then
       /usr/bin/mv -fT -- "$race_replacement" "$newcfg"
+      : > "$T/race-ready"
       exit 0
     fi
     /usr/bin/sleep 0.01
@@ -163,7 +164,13 @@ replacement_inode=$(/usr/bin/stat -c '%d:%i' "$race_replacement")
   exit 1
 ) &
 racer=$!
-( printf 'writer content\n' > "$race_fifo" ) &
+(
+  for ((i=0; i<200; i++)); do
+    [ -e "$T/race-ready" ] && break
+    /usr/bin/sleep 0.01
+  done
+  printf 'writer content\n' > "$race_fifo"
+) &
 fifo_writer=$!
 sa_config_write_atomic "$newcfg" < "$race_fifo" >/dev/null 2>&1
 rc=$?
