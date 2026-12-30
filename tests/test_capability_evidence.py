@@ -5,11 +5,12 @@
 # Repository: https://github.com/ljrseals-dev/StackAlign
 """Adversarial tests for the capability evidence manifest validator."""
 import json
-import os
 import tempfile
 import unittest
 from pathlib import Path
+import sys
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from scripts.verify_capability_evidence import ManifestError, load_manifest, validate
 
 SHA = "a" * 40
