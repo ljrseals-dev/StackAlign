@@ -92,10 +92,24 @@ class EvidenceTests(unittest.TestCase):
             validate(data)
 
     def test_unsafe_source_paths_are_rejected(self):
-        for unsafe in ("../outside.sh", "/etc/passwd", "C:/outside.sh", "lib\\config.sh", "lib//config.sh", "lib/./config.sh", "lib/../config.sh"):
+        unsafe_paths = (
+            "../outside.sh",
+            "/etc/passwd",
+            "C:/outside.sh",
+            "C:outside.sh",
+            "lib\\config.sh",
+            "lib//config.sh",
+            "lib/./config.sh",
+            "lib/../config.sh",
+            "lib/\x00config.sh",
+            "lib/\x1fconfig.sh",
+            "lib/\x7fconfig.sh",
+            "lib/\u0085config.sh",
+        )
+        for unsafe in unsafe_paths:
             data = manifest()
             data["capabilities"][0]["sources"][0]["path"] = unsafe
-            with self.subTest(path=unsafe):
+            with self.subTest(path=repr(unsafe)):
                 with self.assertRaisesRegex(ManifestError, "canonical repository-relative POSIX path"):
                     validate(data)
 
