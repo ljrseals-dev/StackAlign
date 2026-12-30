@@ -16,6 +16,7 @@ import os
 import re
 import stat
 import sys
+import unicodedata
 from pathlib import Path
 from typing import Any
 
@@ -25,6 +26,7 @@ STATUSES = {
 }
 HEX40 = re.compile(r"^[0-9a-f]{40}$")
 ID = re.compile(r"^[a-z0-9][a-z0-9._-]{0,79}$")
+DRIVE_PREFIX = re.compile(r"^[A-Za-z]:")
 TOP_KEYS = {"schema_version", "evaluated_commit", "capabilities"}
 CAP_KEYS = {"id", "name", "status", "sources", "verifications", "blocker"}
 SOURCE_KEYS = {"path", "commit_sha"}
@@ -120,16 +122,15 @@ def validate(data: dict[str, Any]) -> list[str]:
                 raise ManifestError(f"{sw}: must be an object")
             _keys(source, SOURCE_KEYS, sw)
             source_path = _nonempty(source.get("path"), f"{sw}.path")
-            # Treat source references as canonical POSIX repository paths on every host.
-            # Reject Windows separators/drives, empty components, dot components, and
-            # control characters; never resolve or open the referenced path.
+            # Source references are canonical POSIX repository paths on every host.
+            # They are validated as data only and are never resolved or opened.
             parts = source_path.split("/")
             if (
                 source_path.startswith("/")
-                or "\\" in source_path
+                or DRIVE_PREFIX.match(source_path) is not None
                 or "\\" in source_path
                 or any(part in {"", ".", ".."} for part in parts)
-                or "\\" in source_path
+                or any(unicodedata.category(char) == "Cc" for char in source_path)
             ):
                 raise ManifestError(f"{sw}.path: must be a canonical repository-relative POSIX path")
             sha = _nonempty(source.get("commit_sha"), f"{sw}.commit_sha")
