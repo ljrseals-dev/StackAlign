@@ -28,13 +28,28 @@ _sa_config_key_allowed() {
   esac
 }
 sa_config_load() {  # <file>
-  local file=${1-} line n=0 section="" key val
+  local file=${1-} line n=0 section="" key val resolved metadata mode owner
   local -a dups=()
   local -A seen=()
   SA_CONF=()
   [ "$#" -eq 1 ] && [ -n "$file" ] || { _sa_config_error "config: usage: sa_config_load <file>"; return 1; }
-  [ -f "$file" ] || { _sa_config_error "config: not found: $file"; return 1; }
-  [ -r "$file" ] || { _sa_config_error "config: not readable: $file"; return 1; }
+  [[ $file == /* ]] || { _sa_config_error "config: path must be absolute"; return 1; }
+  [ -f "$file" ] && [ ! -L "$file" ] && [ -r "$file" ] || {
+    _sa_config_error "config: expected a readable regular non-symlink file: $file"; return 1;
+  }
+  resolved=$(/usr/bin/realpath -e -- "$file" 2>/dev/null) || {
+    _sa_config_error "config: cannot resolve input path"; return 1;
+  }
+  [[ $resolved == "$file" ]] || {
+    _sa_config_error "config: input path is not canonical or contains a symlink"; return 1;
+  }
+  metadata=$(/usr/bin/stat -c '%a %u' -- "$file" 2>/dev/null) || {
+    _sa_config_error "config: cannot inspect input ownership and permissions"; return 1;
+  }
+  read -r mode owner <<< "$metadata"
+  [[ $owner == "${EUID:-1}" ]] && (( (8#$mode & 022) == 0 )) || {
+    _sa_config_error "config: input must be owned by the effective user and not group/world writable"; return 1;
+  }
   while IFS= read -r line || [ -n "$line" ]; do
     n=$((n+1))
     line=${line#"${line%%[![:space:]]*}"}   # ltrim
@@ -122,7 +137,7 @@ sa_config_get() {  # <section.key> [default]
 # The temp file is created beside the target so rename stays on one filesystem.
 # Atomic visibility is provided; power-loss durability/fsync is not promised.
 sa_config_write_atomic() (
-  local requested=${1-} parent base target lock tmp metadata uid gid mode
+  local requested=${1-} parent base target lock tmp metadata uid gid mode parent_owner parent_mode resolved_parent
   local original_id="" current_id=""
 
   if [ "$#" -ne 1 ] || [[ ! $requested = /* ]]; then
@@ -133,10 +148,20 @@ sa_config_write_atomic() (
   parent=$(dirname -- "$requested")
   base=$(basename -- "$requested")
   case $base in ''|.|..) echo "config: invalid target basename" >&2; exit 64 ;; esac
-  if ! parent=$(cd -P -- "$parent" 2>/dev/null && pwd -P); then
+  resolved_parent=$(/usr/bin/realpath -e -- "$parent" 2>/dev/null) || {
     echo "config: parent directory does not exist or is inaccessible" >&2
     exit 1
-  fi
+  }
+  [[ $resolved_parent == "$parent" ]] || {
+    echo "config: refusing non-canonical or symlinked parent path" >&2
+    exit 1
+  }
+  parent=$resolved_parent
+  read -r parent_mode parent_owner < <(/usr/bin/stat -c '%a %u' -- "$parent") || exit 1
+  [[ $parent_owner == "${EUID:-1}" ]] && (( (8#$parent_mode & 022) == 0 )) || {
+    echo "config: parent directory must be owned by the effective user and not group/world writable" >&2
+    exit 1
+  }
   target="$parent/$base"
 
   if [ -L "$target" ]; then
@@ -165,6 +190,10 @@ sa_config_write_atomic() (
   if [ -e "$target" ]; then
     metadata=$(stat -c '%u %g %a %d:%i' -- "$target") || exit 1
     read -r uid gid mode original_id <<< "$metadata"
+    [[ $uid == "${EUID:-1}" ]] && (( (8#$mode & 022) == 0 )) || {
+      echo "config: existing target must be owned by the effective user and not group/world writable" >&2
+      exit 1
+    }
   fi
 
   tmp=$(umask 077; mktemp -- "$parent/.$base.stackalign.XXXXXX") || {
