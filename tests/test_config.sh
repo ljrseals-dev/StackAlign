@@ -145,14 +145,12 @@ printf 'unsafe\n' | sa_config_write_atomic "$T/linkdir/new.conf" >/dev/null 2>&1
 # Deterministic non-cooperating replacement during staging must not overwrite the replacement.
 # Use a FIFO to pause the writer in its read phase after same-directory staging exists.
 race_replacement="$T/race-replacement"
-race_fifo="$T/race-input"
 printf 'concurrent replacement\n' > "$race_replacement"
-/usr/bin/mkfifo "$race_fifo"
 old_inode=$(/usr/bin/stat -c '%d:%i' "$newcfg")
 replacement_inode=$(/usr/bin/stat -c '%d:%i' "$race_replacement")
 [ "$old_inode" != "$replacement_inode" ] || { bad "race fixture uses a distinct replacement inode"; }
 (
-  for ((i=0; i<200; i++)); do
+  for ((i=0; i<500; i++)); do
     staged=$(/usr/bin/find "$T" -maxdepth 1 -type f -name '.new.conf.stackalign.*' -print -quit)
     if [ -n "$staged" ]; then
       /usr/bin/mv -fT -- "$race_replacement" "$newcfg"
@@ -164,17 +162,14 @@ replacement_inode=$(/usr/bin/stat -c '%d:%i' "$race_replacement")
   exit 1
 ) &
 racer=$!
-(
-  for ((i=0; i<200; i++)); do
+sa_config_write_atomic "$newcfg" < <(
+  for ((i=0; i<500; i++)); do
     [ -e "$T/race-ready" ] && break
     /usr/bin/sleep 0.01
   done
-  printf 'writer content\n' > "$race_fifo"
-) &
-fifo_writer=$!
-sa_config_write_atomic "$newcfg" < "$race_fifo" >/dev/null 2>&1
+  printf 'writer content\n'
+) >/dev/null 2>&1
 rc=$?
-wait "$fifo_writer" || :
 wait "$racer"
 race_rc=$?
 { [ "$race_rc" -eq 0 ] && [ "$rc" -ne 0 ] && [ "$(/usr/bin/cat "$newcfg")" = "concurrent replacement" ]; } && ok "atomic writer detects target replacement during staging" || bad "atomic writer detects target replacement during staging"
