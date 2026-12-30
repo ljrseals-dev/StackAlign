@@ -92,7 +92,7 @@ class EvidenceTests(unittest.TestCase):
             validate(data)
 
     def test_unsafe_source_paths_are_rejected(self):
-        for unsafe in ("../outside.sh", "/etc/passwd", "C:/outside.sh", "lib\\\\config.sh", "lib//config.sh", "lib/./config.sh", "lib/../config.sh"):
+        for unsafe in ("../outside.sh", "/etc/passwd", "C:/outside.sh", "lib\\config.sh", "lib//config.sh", "lib/./config.sh", "lib/../config.sh"):
             data = manifest()
             data["capabilities"][0]["sources"][0]["path"] = unsafe
             with self.subTest(path=unsafe):
