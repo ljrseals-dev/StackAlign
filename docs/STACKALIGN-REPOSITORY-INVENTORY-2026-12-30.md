@@ -8,7 +8,7 @@ This inventory records the 133 pre-existing StackAlign branches and 121 PRs at t
 
 ## 1. Baseline branch inventory (133)
 
-| Branch | Head SHA | Protected |
+| Branch | Head SHA at inventory snapshot | Protected |
 |---|---|---|
 | `audit/clean-room-provenance` | `1e5d15cd4cf20afbce860cf8db112ade1dcc4695` | no |
 | `audit/full-security-reliability-2026-11-21` | `44a3b00bb1919ed354af4de38dbe4bc5d2fec98b` | no |
@@ -274,7 +274,7 @@ Baseline summary: **84 merged**, **37 closed without merge**, **0 open**. Draft 
 
 ## 3. New work branches and open PRs created after baseline
 
-| Repository | Branch | Head SHA | PR | State |
+| Repository | Branch | Head SHA at inventory snapshot | PR | State |
 |---|---|---|---:|---|
 | StackAlign | `stackalign/p0-config-validation-hardening` | `950ebd66f80170178951f989a2db6dd9ef7de3cd` | [#122](https://github.com/ljrseals-dev/StackAlign/pull/122) | Draft; CI verified exact head; independent review pending |
 | StackAlign | `docs/stackalign-master-baseline-2026-12-30` | `1b78d4933fd5a4b8c7891ae14c59123630ed4ad3` | [#123](https://github.com/ljrseals-dev/StackAlign/pull/123) | Draft; documentation only; CI run pending |
