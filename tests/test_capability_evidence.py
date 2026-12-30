@@ -92,10 +92,18 @@ class EvidenceTests(unittest.TestCase):
             validate(data)
 
     def test_unsafe_source_paths_are_rejected(self):
-        data = manifest()
-        data["capabilities"][0]["sources"][0]["path"] = "../outside.sh"
-        with self.assertRaisesRegex(ManifestError, "repository-relative"):
-            validate(data)
+        for unsafe in ("../outside.sh", "/etc/passwd", "C:/outside.sh", "lib\\\\config.sh", "lib//config.sh", "lib/./config.sh", "lib/../config.sh"):
+            data = manifest()
+            data["capabilities"][0]["sources"][0]["path"] = unsafe
+            with self.subTest(path=unsafe):
+                with self.assertRaisesRegex(ManifestError, "canonical repository-relative POSIX path"):
+                    validate(data)
+
+    def test_non_object_manifest_is_rejected(self):
+        for data in (None, [], "manifest", 1):
+            with self.subTest(data=data):
+                with self.assertRaisesRegex(ManifestError, "root must be an object"):
+                    validate(data)
 
     def test_duplicate_json_keys_are_rejected(self):
         with tempfile.TemporaryDirectory() as temp:
