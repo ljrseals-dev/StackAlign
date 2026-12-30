@@ -212,7 +212,7 @@ P2 measurements/performance follow P0/P1 acceptance.
 
 ## 8. Release-readiness assessment
 
-<status>EXPERIMENTAL BETA — NOT PRODUCTION-READY</status>
+**EXPERIMENTAL BETA — NOT PRODUCTION-READY**
 
 StackAlign has substantial implementation and CI fixture coverage, but release completion is blocked by missing real-host evidence, backup recovery, encryption/key lifecycle, tenant isolation, TLS issuance/renewal safety, evidence-state reconciliation, EL10 deployment acceptance, and branch protection.
 
