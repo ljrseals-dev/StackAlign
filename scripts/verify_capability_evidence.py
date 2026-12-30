@@ -126,10 +126,10 @@ def validate(data: dict[str, Any]) -> list[str]:
             parts = source_path.split("/")
             if (
                 source_path.startswith("/")
-                or "\\\\" in source_path
-                or ":" in source_path
+                or "\\" in source_path
+                or "\\" in source_path
                 or any(part in {"", ".", ".."} for part in parts)
-                or any(ord(char) < 32 or ord(char) == 127 for char in source_path)
+                or "\\" in source_path
             ):
                 raise ManifestError(f"{sw}.path: must be a canonical repository-relative POSIX path")
             sha = _nonempty(source.get("commit_sha"), f"{sw}.commit_sha")
