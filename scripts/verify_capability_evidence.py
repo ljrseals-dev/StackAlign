@@ -86,7 +86,7 @@ def load_manifest(path: str) -> dict[str, Any]:
 
 def validate(data: dict[str, Any]) -> list[str]:
     _keys(data, TOP_KEYS, "manifest")
-    if data.get("schema_version") != 1:
+    if type(data.get("schema_version")) is not int or data.get("schema_version") != 1:
         raise ManifestError("schema_version must be integer 1")
     evaluated = _nonempty(data.get("evaluated_commit"), "evaluated_commit")
     if not HEX40.fullmatch(evaluated):
@@ -107,7 +107,7 @@ def validate(data: dict[str, Any]) -> list[str]:
         seen.add(ident)
         _nonempty(cap.get("name"), f"{where}.name")
         status = cap.get("status")
-        if status not in STATUSES:
+        if not isinstance(status, str) or status not in STATUSES:
             raise ManifestError(f"{where}: unsupported status: {status!r}")
         sources = cap.get("sources", [])
         if not isinstance(sources, list):
@@ -133,9 +133,9 @@ def validate(data: dict[str, Any]) -> list[str]:
                 raise ManifestError(f"{vw}: must be an object")
             _keys(check, VERIFY_KEYS, vw)
             kind = check.get("kind")
-            if kind not in {"test", "ci", "host"}:
+            if not isinstance(kind, str) or kind not in {"test", "ci", "host"}:
                 raise ManifestError(f"{vw}.kind: must be test, ci, or host")
-            if check.get("result") not in {"PASS", "FAIL", "NOT_RUN", "BLOCKED"}:
+            if not isinstance(check.get("result"), str) or check.get("result") not in {"PASS", "FAIL", "NOT_RUN", "BLOCKED"}:
                 raise ManifestError(f"{vw}.result: invalid result")
             sha = _nonempty(check.get("commit_sha"), f"{vw}.commit_sha")
             if not HEX40.fullmatch(sha):
