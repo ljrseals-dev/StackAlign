@@ -277,7 +277,7 @@ Baseline summary: **84 merged**, **37 closed without merge**, **0 open**. Draft 
 | Repository | Branch | Head SHA | PR | State |
 |---|---|---|---:|---|
 | StackAlign | `stackalign/p0-config-validation-hardening` | `950ebd66f80170178951f989a2db6dd9ef7de3cd` | [#122](https://github.com/ljrseals-dev/StackAlign/pull/122) | Draft; CI verified exact head; independent review pending |
-| StackAlign | `docs/stackalign-master-baseline-2026-12-30` | `6cc134d7a0a27e348f17bad967d9db7813395646` | [#123](https://github.com/ljrseals-dev/StackAlign/pull/123) | Draft; documentation only; CI run pending |
+| StackAlign | `docs/stackalign-master-baseline-2026-12-30` | `1b78d4933fd5a4b8c7891ae14c59123630ed4ad3` | [#123](https://github.com/ljrseals-dev/StackAlign/pull/123) | Draft; documentation only; CI run pending |
 | Prompt-Playbook-Pro | `stackalign/master-completion-work-orders` | `e500d542bdc6e451ce6e860ba32d1789b6d2d4f4` | [#4](https://github.com/ljrseals-dev/Prompt-Playbook-Pro/pull/4) | Draft; documentation only |
 
 Current StackAlign open PRs at this snapshot: #122 and #123. No PR was merged and `main` was not modified.
