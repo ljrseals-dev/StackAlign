@@ -132,15 +132,20 @@ printf 'unsafe\n' | sa_config_write_atomic "$T/linkdir/new.conf" >/dev/null 2>&1
 [ "$?" -ne 0 ] && ok "atomic writer refuses symlinked parent path" || bad "atomic writer refuses symlinked parent path"
 
 # Deterministic non-cooperating replacement during staging must not overwrite the replacement.
+# Keep both inodes allocated before the rename so the identity check cannot pass due to inode reuse.
 mkdir "$T/racebin"
+race_replacement="$T/race-replacement"
+printf 'concurrent replacement\n' > "$race_replacement"
+old_inode=$(stat -c '%d:%i' "$newcfg")
+replacement_inode=$(stat -c '%d:%i' "$race_replacement")
+[ "$old_inode" != "$replacement_inode" ] || { bad "race fixture uses a distinct replacement inode"; }
 cat > "$T/racebin/cat" <<'EOF'
 #!/usr/bin/env bash
-rm -f -- "$RACE_TARGET"
-printf 'concurrent replacement\n' > "$RACE_TARGET"
+/usr/bin/mv -fT -- "$RACE_REPLACEMENT" "$RACE_TARGET"
 exec /usr/bin/cat "$@"
 EOF
 chmod 0700 "$T/racebin/cat"
-PATH="$T/racebin:$PATH" RACE_TARGET="$newcfg" sa_config_write_atomic "$newcfg" <<< 'writer content' >/dev/null 2>&1
+PATH="$T/racebin:$PATH" RACE_TARGET="$newcfg" RACE_REPLACEMENT="$race_replacement" sa_config_write_atomic "$newcfg" <<< 'writer content' >/dev/null 2>&1
 rc=$?
 { [ "$rc" -ne 0 ] && [ "$(cat "$newcfg")" = "concurrent replacement" ]; } && ok "atomic writer detects target replacement during staging" || bad "atomic writer detects target replacement during staging"
 
