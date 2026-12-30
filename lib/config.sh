@@ -28,7 +28,7 @@ _sa_config_key_allowed() {
   esac
 }
 sa_config_load() {  # <file>
-  local file=${1-} line n=0 section="" key val resolved metadata mode owner
+  local file=${1-} line n=0 section="" key val resolved metadata mode owner parent parent_metadata parent_mode parent_owner
   local -a dups=()
   local -A seen=()
   SA_CONF=()
@@ -42,6 +42,15 @@ sa_config_load() {  # <file>
   }
   [[ $resolved == "$file" ]] || {
     _sa_config_error "config: input path is not canonical or contains a symlink"; return 1;
+  }
+  parent=${file%/*}
+  [ -n "$parent" ] || parent=/
+  parent_metadata=$(/usr/bin/stat -c '%a %u' -- "$parent" 2>/dev/null) || {
+    _sa_config_error "config: cannot inspect parent directory ownership and permissions"; return 1;
+  }
+  read -r parent_mode parent_owner <<< "$parent_metadata"
+  [[ $parent_owner == "${EUID:-1}" || ( ${EUID:-1} -ne 0 && $parent_owner == 0 ) ]] && (( (8#$parent_mode & 022) == 0 )) || {
+    _sa_config_error "config: parent directory must be owned by the effective user (or root for non-root inspection) and not group/world writable"; return 1;
   }
   metadata=$(/usr/bin/stat -c '%a %u' -- "$file" 2>/dev/null) || {
     _sa_config_error "config: cannot inspect input ownership and permissions"; return 1;
