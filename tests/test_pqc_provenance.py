@@ -21,7 +21,6 @@ from scripts.verify_pqc_provenance import (
     _canonical_payload, _load, validate_inventory, validate_sources, verify_attestation,
 )
 from scripts.sign_pqc_attestation import main as sign_attestation
-)
 
 ROOT = Path(__file__).resolve().parents[1]
 
