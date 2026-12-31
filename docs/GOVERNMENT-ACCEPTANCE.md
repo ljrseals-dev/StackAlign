@@ -44,6 +44,20 @@ Required evidence for any external assessment includes:
 - CISA's quantum-readiness guidance calls for a cryptographic inventory, dependency awareness, data-sensitivity/retention context, and risk-prioritized migration.
 - FISMA, FedRAMP, CMMC, and agency ATO applicability depends on the system, service, contract, data, and authorizing authority.
 
+## Federal acquisition and contractor cybersecurity requirements
+
+Applicability is determined by the solicitation, contract, information type, system boundary, and current clause text. This is an evidence crosswalk, not a legal determination.
+
+- **FAR 52.204-21 / FAR Subpart 4.19:** basic safeguarding requirements for covered contractor information systems handling Federal Contract Information (FCI), when the clause applies. FCI coverage is not interchangeable with CUI handling requirements.
+- **DFARS 252.204-7012:** safeguarding covered defense information and cyber incident reporting. Where applicable, the clause references NIST SP 800-171 requirements and imposes additional contract-specific obligations. It also contains specific conditions for external cloud service providers; do not infer that a generic StackAlign installation satisfies them.
+- **DFARS 204.7304:** identifies when specified DFARS safeguarding and NIST SP 800-171 assessment provisions/clauses are to be included, subject to the stated exceptions. The contracting officer's actual solicitation and contract remain controlling.
+- **NIST SP 800-171 Rev. 3 and SP 800-171A Rev. 3:** security requirements and assessment procedures for nonfederal system components that process, store, or transmit CUI, or protect those components, as applicable through law, policy, or contract.
+- **CMMC:** DoD contractor assessment/certification requirements depend on the applicable CMMC rule, contract, CUI/FCI scope, and required assessment level. A NIST control mapping, self-assessment, or StackAlign report is not a CMMC certification.
+
+A procurement review must record the exact clause numbers and revisions in the signed contract, the covered information category, the in-scope contractor system components, required assessment level, cloud service conditions, incident reporting duties, and authorized assessment evidence. Never infer that a NIST-aligned software feature alone satisfies a contract clause.
+
+Official clause and assessment references are in `evidence/pqc/source-register.json`.
+
 ## Acceptance gates
 
 1. **Scope:** agency/customer, system boundary, data, environment, owner, and applicability documented.
