@@ -25,6 +25,24 @@ An attestation JSON object has schema version 1 and these fields:
 
 Canonical serialization is UTF-8 JSON with sorted keys, compact separators, and no ASCII escaping. The exact canonicalization and field validation are implemented in `scripts/verify_pqc_provenance.py`. The public-key identifier is SHA-256 over the DER SubjectPublicKeyInfo output by OpenSSL.
 
+## Explicit signing operation
+
+`scripts/sign_pqc_attestation.py` signs a prepared unsigned attestation with an operator-supplied Ed25519 private key. It requires the key file to be outside the repository, regular, and owner-readable only (0600 or stricter). It derives the public-key fingerprint and requires an exact match with the attestation `key_id`. It writes a new output file with exclusive-create semantics and refuses to overwrite an existing attestation.
+
+The command never generates, imports, rotates, or stores a key. It does not claim that the signer is trusted; the independent verifier must still match the signer/key/role to the governed trust-anchor set and check revocation and time validity. The signing key must be provisioned and protected by the responsible organization. Encrypted-key/HSM integration is not implemented in this provider.
+
+Example (the unsigned input and private key are supplied by the release process; the key remains outside the repository):
+
+```bash
+python3 -I scripts/sign_pqc_attestation.py \
+  --root . \
+  --input /secure/release/attestation-unsigned.json \
+  --private-key /secure/keys/release-ed25519.pem \
+  --output evidence/pqc/attestations/release.json
+```
+
+A successful signing command means only that the local private key produced a signature over the prepared payload. It does not mean the trust anchor is authorized or the artifact is government-approved.
+
 ## Trust anchors, rotation, and revocation
 
 `evidence/pqc/trust-anchors.json` contains an allow-list of public keys, signer identities, authorized roles, and validity intervals. `evidence/pqc/revocations.json` is a separate revocation list. Rotation is performed by a reviewed update that adds the new authorized public key, validates it independently, and retires/revokes the old key according to the governing policy. A revoked key is rejected at and after its effective revocation timestamp.
