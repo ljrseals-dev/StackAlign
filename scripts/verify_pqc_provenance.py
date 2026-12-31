@@ -287,6 +287,10 @@ def _verify_ed25519(key_path: Path, payload: bytes, signature: bytes) -> None:
 def verify_attestation(attestation_path: Path, root: Path, anchors_path: Path,
                        revocations_path: Path, now: datetime | None = None) -> dict[str, Any]:
     root = root.resolve(strict=True)
+    if not anchors_path.is_absolute():
+        anchors_path = root / anchors_path
+    if not revocations_path.is_absolute():
+        revocations_path = root / revocations_path
     raw_attestation = root / attestation_path
     if not raw_attestation.exists():
         raise InsufficientEvidence("signed attestation is missing")
