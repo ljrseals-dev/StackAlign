@@ -46,8 +46,14 @@ def _private_key(root: Path, value: str) -> bytes:
         path = raw.resolve(strict=True)
     except OSError as exc:
         raise ProvenanceError("private key file is missing") from exc
-    if raw.is_symlink() or not path.is_file() or path.is_relative_to(root):
-        raise ProvenanceError("private key must be a regular file outside the repository and not a symlink")
+    candidate = raw if raw.is_absolute() else Path.cwd() / raw
+    current = Path(candidate.anchor)
+    for part in candidate.parts[1:]:
+        current = current / part
+        if current.is_symlink():
+            raise ProvenanceError("private key path components must not be symlinks")
+    if not path.is_file() or path.is_relative_to(root):
+        raise ProvenanceError("private key must be a regular file outside the repository")
     flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
     try:
         fd = os.open(path, flags)
@@ -121,8 +127,12 @@ def _output_path(root: Path, relative: str) -> Path:
     parts = name.split("/")
     if name.startswith("/") or "\\" in name or any(p in {"", ".", ".."} for p in parts) or re.match(r"^[A-Za-z]:", name):
         raise ProvenanceError("output_path must be a canonical repository-relative POSIX path")
-    parent = root.joinpath(*parts[:-1])
-    if not parent.is_dir() or parent.is_symlink() or not parent.resolve(strict=True).is_relative_to(root):
+    parent = root
+    for part in parts[:-1]:
+        parent = parent / part
+        if parent.is_symlink():
+            raise ProvenanceError("output directory path components must not be symlinks")
+    if not parent.is_dir() or not parent.resolve(strict=True).is_relative_to(root):
         raise ProvenanceError("output directory must already exist beneath repository root and contain no symlinks")
     target = parent / parts[-1]
     if target.exists() or target.is_symlink():
