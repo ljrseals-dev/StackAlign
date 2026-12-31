@@ -5,7 +5,7 @@
 SHELL := /bin/bash
 SH_FILES := install.sh bin/stackalign bin/stackalign-oracle $(wildcard lib/*.sh) $(wildcard security/*.sh) $(wildcard tests/*.sh) scripts/time-tests.sh scripts/security-lint.sh scripts/honeytrap-trigger.sh scripts/desktop-trigger.sh tests/lib/timing.sh m2b/measure-php-child-rss.sh tests/vm_egress_smoke.sh $(wildcard extras/alerts/scripts/*.sh) $(wildcard extras/fcim/scripts/*.sh)
 
-.PHONY: test test-timed lint security security-host-audit headers all
+.PHONY: test test-timed lint security security-host-audit headers pqc-provenance all
 all: lint headers test
 
 # Require SPDX, copyright, author, and canonical repository link in every tracked code/config source (first 6 lines).
@@ -55,3 +55,8 @@ lint: security
 	@if command -v shellcheck >/dev/null 2>&1; then \
 	  shellcheck -x -s bash -S warning $(SH_FILES) && echo "shellcheck: ok"; \
 	else echo "shellcheck: NOT INSTALLED, skipped"; fi
+
+# Offline PQC inventory contract check and signed-provenance adversarial suite.
+pqc-provenance:
+	@python3 -I scripts/verify_pqc_provenance.py --inventory-only
+	@python3 -I tests/test_pqc_provenance.py -v
