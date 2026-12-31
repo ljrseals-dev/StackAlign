@@ -142,6 +142,7 @@ class SignedAttestationTests(unittest.TestCase):
         self.public = self.root / "evidence/pqc/attestations/test-public.pem"
         subprocess.run(["openssl", "genpkey", "-algorithm", "ED25519", "-out", str(self.private)],
                        check=True, capture_output=True)
+        self.private.chmod(0o600)
         subprocess.run(["openssl", "pkey", "-in", str(self.private), "-pubout", "-out", str(self.public)],
                        check=True, capture_output=True)
         der = subprocess.run(["openssl", "pkey", "-pubin", "-in", str(self.public),
