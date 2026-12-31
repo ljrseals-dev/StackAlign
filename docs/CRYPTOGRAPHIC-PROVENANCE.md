@@ -25,6 +25,16 @@ An attestation JSON object has schema version 1 and these fields:
 
 Canonical serialization is UTF-8 JSON with sorted keys, compact separators, and no ASCII escaping. The exact canonicalization and field validation are implemented in `scripts/verify_pqc_provenance.py`. The public-key identifier is SHA-256 over the DER SubjectPublicKeyInfo output by OpenSSL.
 
+## Additional verifier and signer hardening
+
+The hardening follow-up pins the trust-anchor public-key bytes once and uses that same byte snapshot for both SPKI fingerprint calculation and signature verification. This avoids a path-replacement window between the fingerprint and verification subprocesses. Public-key input is opened without following a final-component symlink, must be a regular file, and is bounded to 64 KiB.
+
+The signing command similarly reads the externally provisioned private key through one no-follow file descriptor, checks regular-file type, owner-only permissions, invoking-user ownership where the platform exposes it, and a 1 MiB maximum. OpenSSL uses a short-lived 0600 copy inside a private temporary directory, so it does not reopen the operator's original key path after validation. The temporary copy is removed when the command exits. Key and output directory path components are checked for symlinks.
+
+Strict JSON loading rejects duplicate object keys and non-standard numeric constants such as NaN and Infinity. These checks reduce parser ambiguity across implementations.
+
+These protections do not eliminate every local filesystem race on every operating system, nor do they replace an HSM, hardware-backed key custody, independent review, or a signed governance process. The implementation remains a software key-file provider, not a FIPS-validated module.
+
 ## Explicit signing operation
 
 `scripts/sign_pqc_attestation.py` signs a prepared unsigned attestation with an operator-supplied Ed25519 private key. It requires the key file to be outside the repository, regular, and owner-readable only (0600 or stricter). It derives the public-key fingerprint and requires an exact match with the attestation `key_id`. It writes a new output file with exclusive-create semantics and refuses to overwrite an existing attestation.
