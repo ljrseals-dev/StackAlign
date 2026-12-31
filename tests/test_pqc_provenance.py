@@ -3,16 +3,23 @@
 # SPDX-License-Identifier: MIT
 # Author: Lewis James Seals Jr.
 # Repository: https://github.com/ljrseals-dev/StackAlign
-"""Adversarial tests for PQC inventory and source provenance validation."""
+"""Adversarial tests for PQC metadata and signed provenance verification."""
+import base64
 import copy
+import hashlib
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
+from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from scripts.verify_pqc_provenance import ProvenanceError, validate_inventory, validate_sources
+from scripts.verify_pqc_provenance import (
+    InsufficientEvidence, ProvenanceError, VerificationFailure,
+    _canonical_payload, _load, validate_inventory, validate_sources, verify_attestation,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -28,8 +35,7 @@ class PqcProvenanceTests(unittest.TestCase):
         self.source_ids = validate_sources(self.sources, ROOT)
 
     def test_checked_in_inventory_and_sources_validate(self):
-        result = validate_inventory(self.inventory, self.source_ids)
-        self.assertEqual(len(result), 10)
+        self.assertEqual(len(validate_inventory(self.inventory, self.source_ids)), 10)
 
     def test_unknown_source_reference_rejected(self):
         data = copy.deepcopy(self.inventory)
@@ -92,55 +98,181 @@ class PqcProvenanceTests(unittest.TestCase):
             validate_sources(data, ROOT)
 
     def test_content_hashed_artifact_must_match_digest(self):
-        import hashlib
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             artifact = root / "source.txt"
             artifact.write_text("captured source bytes", encoding="utf-8")
-            data = {
-                "schema_version": 1,
-                "sources": [{
-                    "id": "captured-source",
-                    "authority": "Test authority",
-                    "title": "Captured source",
-                    "published_on": "2026-12-30",
-                    "url": "https://example.invalid/source",
-                    "retrieved_on": "2026-12-30",
-                    "retrieval_status": "CONTENT_HASHED",
-                    "sha256": hashlib.sha256(artifact.read_bytes()).hexdigest(),
-                    "artifact_path": "source.txt",
-                    "artifact_commit": "a" * 40
-                }]
-            }
+            data = {"schema_version": 1, "sources": [{
+                "id": "captured-source", "authority": "Test authority", "title": "Captured source",
+                "published_on": "2026-12-30", "url": "https://example.invalid/source",
+                "retrieved_on": "2026-12-30", "retrieval_status": "CONTENT_HASHED",
+                "sha256": hashlib.sha256(artifact.read_bytes()).hexdigest(),
+                "artifact_path": "source.txt", "artifact_commit": "a" * 40}]}
             self.assertEqual(validate_sources(data, root), {"captured-source"})
             artifact.write_text("tampered bytes", encoding="utf-8")
             with self.assertRaisesRegex(ProvenanceError, "SHA-256 mismatch"):
                 validate_sources(data, root)
 
     def test_content_hashed_symlink_rejected(self):
-        import hashlib
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             target = root / "real.txt"
             target.write_text("captured", encoding="utf-8")
             (root / "alias.txt").symlink_to(target)
-            data = {
-                "schema_version": 1,
-                "sources": [{
-                    "id": "captured-source",
-                    "authority": "Test authority",
-                    "title": "Captured source",
-                    "published_on": "2026-12-30",
-                    "url": "https://example.invalid/source",
-                    "retrieved_on": "2026-12-30",
-                    "retrieval_status": "CONTENT_HASHED",
-                    "sha256": hashlib.sha256(target.read_bytes()).hexdigest(),
-                    "artifact_path": "alias.txt",
-                    "artifact_commit": "a" * 40
-                }]
-            }
+            data = {"schema_version": 1, "sources": [{
+                "id": "captured-source", "authority": "Test authority", "title": "Captured source",
+                "published_on": "2026-12-30", "url": "https://example.invalid/source",
+                "retrieved_on": "2026-12-30", "retrieval_status": "CONTENT_HASHED",
+                "sha256": hashlib.sha256(target.read_bytes()).hexdigest(),
+                "artifact_path": "alias.txt", "artifact_commit": "a" * 40}]}
             with self.assertRaisesRegex(ProvenanceError, "symlinked"):
                 validate_sources(data, root)
+
+
+class SignedAttestationTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        (self.root / "evidence/pqc/attestations").mkdir(parents=True)
+        (self.root / "evidence/pqc").mkdir(exist_ok=True)
+        (self.root / "artifact.bin").write_bytes(b"immutable release artifact")
+        self.private = self.root / "private.pem"
+        self.public = self.root / "evidence/pqc/attestations/test-public.pem"
+        subprocess.run(["openssl", "genpkey", "-algorithm", "ED25519", "-out", str(self.private)],
+                       check=True, capture_output=True)
+        subprocess.run(["openssl", "pkey", "-in", str(self.private), "-pubout", "-out", str(self.public)],
+                       check=True, capture_output=True)
+        der = subprocess.run(["openssl", "pkey", "-pubin", "-in", str(self.public),
+                              "-pubout", "-outform", "DER"], check=True, capture_output=True).stdout
+        self.key_id = hashlib.sha256(der).hexdigest()
+        self.anchors = self.root / "evidence/pqc/trust-anchors.json"
+        self.revocations = self.root / "evidence/pqc/revocations.json"
+        self.att_path = self.root / "evidence/pqc/attestations/test.json"
+        self.now = datetime(2026, 12, 30, 20, 0, tzinfo=timezone.utc)
+        self._write_anchor()
+        self._write_revocations([])
+        self._write_attestation()
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def _write_anchor(self, signer="release-engineering"):
+        self.anchors.write_text(json.dumps({
+            "schema_version": 1,
+            "governance": "Test-only trust root generated ephemerally by the test; not a StackAlign or government root.",
+            "anchors": [{
+                "key_id": self.key_id, "signer_id": signer,
+                "public_key_path": "evidence/pqc/attestations/test-public.pem",
+                "roles": ["release-provenance"],
+                "valid_from": "2026-01-01T00:00:00Z", "valid_until": "2027-12-31T23:59:59Z"
+            }]
+        }), encoding="utf-8")
+
+    def _write_revocations(self, revoked):
+        self.revocations.write_text(json.dumps({"schema_version": 1, "revoked_keys": revoked}), encoding="utf-8")
+
+    def _write_attestation(self, **changes):
+        att = {
+            "schema_version": 1, "attestation_id": "release-2026-12-30",
+            "signer_id": "release-engineering", "key_id": self.key_id,
+            "algorithm": "Ed25519", "role": "release-provenance",
+            "issued_at": "2026-12-30T19:00:00Z", "expires_at": "2026-12-31T19:00:00Z",
+            "source": {"repository": "ljrseals-dev/StackAlign", "commit": "a" * 40},
+            "build": {"repository": "ljrseals-dev/StackAlign", "commit": "b" * 40,
+                      "workflow": ".github/workflows/ci.yml", "run_id": 123456},
+            "artifact": {"path": "artifact.bin", "sha256": hashlib.sha256((self.root / "artifact.bin").read_bytes()).hexdigest()},
+        }
+        att.update(changes)
+        payload = self.root / "payload.json"
+        signature = self.root / "signature.bin"
+        payload.write_bytes(_canonical_payload({**att, "signature": "placeholder"}))
+        subprocess.run(["openssl", "pkeyutl", "-sign", "-inkey", str(self.private),
+                        "-rawin", "-in", str(payload), "-out", str(signature)],
+                       check=True, capture_output=True)
+        att["signature"] = base64.b64encode(signature.read_bytes()).decode("ascii")
+        self.att_path.write_text(json.dumps(att), encoding="utf-8")
+
+    def _verify(self):
+        return verify_attestation(Path("evidence/pqc/attestations/test.json"), self.root,
+                                  Path("evidence/pqc/trust-anchors.json"),
+                                  Path("evidence/pqc/revocations.json"), self.now)
+
+    def test_valid_ed25519_attestation_verifies_offline(self):
+        result = self._verify()
+        self.assertEqual(result["result"], "VERIFIED")
+        self.assertEqual(result["checks"]["signature"], "PASS")
+        self.assertEqual(result["checks"]["artifact_integrity"], "PASS")
+
+    def test_forged_signature_rejected(self):
+        att = load_json(self.att_path)
+        att["signature"] = base64.b64encode(b"x" * 64).decode("ascii")
+        self.att_path.write_text(json.dumps(att), encoding="utf-8")
+        with self.assertRaisesRegex(VerificationFailure, "signature"):
+            self._verify()
+
+    def test_forged_signer_identity_rejected(self):
+        self._write_attestation(signer_id="attacker")
+        with self.assertRaisesRegex(VerificationFailure, "signer identity"):
+            self._verify()
+
+    def test_revoked_key_rejected(self):
+        self._write_revocations([{"key_id": self.key_id, "revoked_at": "2026-12-30T19:30:00Z",
+                                  "reason": "test revocation"}])
+        with self.assertRaisesRegex(VerificationFailure, "revoked"):
+            self._verify()
+
+    def test_expired_attestation_rejected(self):
+        self._write_attestation(expires_at="2026-12-30T19:30:00Z")
+        with self.assertRaisesRegex(VerificationFailure, "not valid"):
+            self._verify()
+
+    def test_artifact_modification_rejected(self):
+        (self.root / "artifact.bin").write_bytes(b"modified after signing")
+        with self.assertRaisesRegex(VerificationFailure, "SHA-256 mismatch"):
+            self._verify()
+
+    def test_missing_trust_anchor_is_insufficient_evidence(self):
+        self.anchors.write_text(json.dumps({"schema_version": 1, "governance": "empty", "anchors": []}))
+        with self.assertRaisesRegex(InsufficientEvidence, "no unique"):
+            self._verify()
+
+    def test_anchor_substitution_rejected(self):
+        other = self.root / "other.pem"
+        subprocess.run(["openssl", "genpkey", "-algorithm", "ED25519", "-out", str(self.root / "other-private.pem")],
+                       check=True, capture_output=True)
+        subprocess.run(["openssl", "pkey", "-in", str(self.root / "other-private.pem"),
+                        "-pubout", "-out", str(other)], check=True, capture_output=True)
+        (self.root / "evidence/pqc/attestations/test-public.pem").write_bytes(other.read_bytes())
+        with self.assertRaisesRegex(VerificationFailure, "fingerprint"):
+            self._verify()
+
+    def test_path_traversal_rejected(self):
+        self._write_attestation(artifact={"path": "../outside", "sha256": "0" * 64})
+        with self.assertRaisesRegex(ProvenanceError, "canonical"):
+            self._verify()
+
+    def test_symlink_artifact_rejected(self):
+        (self.root / "artifact-link.bin").symlink_to(self.root / "artifact.bin")
+        att = load_json(self.att_path)
+        att["artifact"]["path"] = "artifact-link.bin"
+        self.att_path.write_text(json.dumps(att), encoding="utf-8")
+        with self.assertRaisesRegex(ProvenanceError, "symlinked"):
+            self._verify()
+
+    def test_duplicate_json_keys_rejected(self):
+        self.att_path.write_text('{"schema_version":1,"schema_version":1}', encoding="utf-8")
+        with self.assertRaisesRegex(ProvenanceError, "duplicate JSON key"):
+            _load(self.att_path, {"schema_version"})
+
+    def test_windows_absolute_path_rejected(self):
+        self._write_attestation(artifact={"path": "C:/secret.bin", "sha256": "0" * 64})
+        with self.assertRaisesRegex(ProvenanceError, "canonical"):
+            self._verify()
+
+    def test_missing_attestation_is_insufficient_evidence(self):
+        with self.assertRaises(ProvenanceError):
+            verify_attestation(Path("missing.json"), self.root, Path("evidence/pqc/trust-anchors.json"),
+                               Path("evidence/pqc/revocations.json"), self.now)
 
 
 if __name__ == "__main__":
