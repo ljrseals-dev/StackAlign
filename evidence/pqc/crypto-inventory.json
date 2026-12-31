@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "evaluated_commit": "b5bf0703b36c44004041253b04fe5a472b5c9fca",
+  "scope": "StackAlign source and policy baseline; no live-host cryptographic discovery performed",
+  "records": [
+    {
+      "id": "dsa-signatures",
+      "primitive": "DSA",
+      "role": "digital-signature",
+      "guidance": "IMMEDIATE_MITIGATION",
+      "status": "OWNER_REVIEW_REQUIRED",
+      "algorithms": ["DSA"],
+      "source_ids": ["usg-joint-statement-2026-12-30"],
+      "notes": "Government statement identifies DSA among the most vulnerable and calls for immediate mitigation. No StackAlign live deployment has been inventoried."
+    },
+    {
+      "id": "deprecated-dh-groups",
+      "primitive": "finite-field-diffie-hellman",
+      "role": "key-establishment",
+      "guidance": "IMMEDIATE_MITIGATION",
+      "status": "OWNER_REVIEW_REQUIRED",
+      "algorithms": ["IKE groups 22", "IKE groups 23", "IKE groups 24"],
+      "source_ids": ["usg-joint-statement-2026-12-30"],
+      "notes": "Only the named deprecated groups are enumerated here; do not generalize this finding to every DH group."
+    },
+    {
+      "id": "pairing-based-cryptography",
+      "primitive": "elliptic-curve-pairing",
+      "role": "application-cryptography",
+      "guidance": "IMMEDIATE_MITIGATION",
+      "status": "OWNER_REVIEW_REQUIRED",
+      "algorithms": ["BN254", "BLS12-381"],
+      "source_ids": ["usg-joint-statement-2026-12-30"],
+      "notes": "Representative pairing curves for inventory scoping, not proof of a deployed use or demonstrated break. ZK/proof-system replacement is protocol-specific and is not a drop-in ML-KEM substitution."
+    },
+    {
+      "id": "p256",
+      "primitive": "elliptic-curve",
+      "role": "signature-and-key-establishment",
+      "guidance": "ACCELERATED_MIGRATION",
+      "status": "OWNER_REVIEW_REQUIRED",
+      "algorithms": ["P-256", "secp256r1", "prime256v1"],
+      "source_ids": ["usg-joint-statement-2026-12-30", "nist-ir-8547-final"],
+      "notes": "Explicitly named in the government statement. Migration priority is not a claim of a demonstrated practical break."
+    },
+    {
+      "id": "ed25519",
+      "primitive": "eddsa",
+      "role": "digital-signature",
+      "guidance": "ACCELERATED_MIGRATION",
+      "status": "OWNER_REVIEW_REQUIRED",
+      "algorithms": ["Ed25519"],
+      "source_ids": ["usg-joint-statement-2026-12-30", "nist-ir-8547-final"],
+      "notes": "Explicitly named in the government statement."
+    },
+    {
+      "id": "x25519-mapping",
+      "primitive": "curve25519",
+      "role": "key-establishment",
+      "guidance": "REQUIRES_SCOPE_MAPPING",
+      "status": "OWNER_REVIEW_REQUIRED",
+      "algorithms": ["X25519"],
+      "source_ids": ["usg-joint-statement-2026-12-30", "nist-ir-8547-final"],
+      "notes": "Included for discovery and expert mapping; the joint statement does not name X25519 explicitly. Determine applicability from authoritative protocol-specific guidance."
+    },
+    {
+      "id": "secp256k1-mapping",
+      "primitive": "elliptic-curve",
+      "role": "signature-and-key-establishment",
+      "guidance": "REQUIRES_SCOPE_MAPPING",
+      "status": "OWNER_REVIEW_REQUIRED",
+      "algorithms": ["secp256k1"],
+      "source_ids": ["usg-joint-statement-2026-12-30", "nist-ir-8547-final"],
+      "notes": "Included for discovery and expert mapping; do not claim a direct government determination for Bitcoin or any specific deployment without the controlling guidance."
+    },
+    {
+      "id": "rsa",
+      "primitive": "integer-factorization",
+      "role": "signature-and-key-establishment",
+      "guidance": "QUANTUM_VULNERABLE_TRANSITION",
+      "status": "OWNER_REVIEW_REQUIRED",
+      "algorithms": ["RSA-2048", "RSA-3072", "RSA-4096"],
+      "source_ids": ["nist-ir-8547-final"],
+      "notes": "RSA is not quantum-safe. Include it in the NIST transition inventory; this record does not claim a current classical practical break."
+    },
+    {
+      "id": "aes",
+      "primitive": "symmetric-block-cipher",
+      "role": "bulk-encryption",
+      "guidance": "CATEGORY_AND_CONTEXT_REVIEW",
+      "status": "OWNER_REVIEW_REQUIRED",
+      "algorithms": ["AES-128", "AES-192", "AES-256"],
+      "source_ids": ["nist-ir-8547-final"],
+      "notes": "Assess security category and key management. Do not treat the absence of an immediate public-key migration directive as blanket immunity."
+    },
+    {
+      "id": "sha2",
+      "primitive": "cryptographic-hash",
+      "role": "hashing-and-integrity",
+      "guidance": "CATEGORY_AND_CONTEXT_REVIEW",
+      "status": "OWNER_REVIEW_REQUIRED",
+      "algorithms": ["SHA-256", "SHA-384", "SHA-512"],
+      "source_ids": ["nist-ir-8547-final"],
+      "notes": "Assess collision/preimage requirements and construction. Hash integrity is not source authenticity."
+    }
+  ]
+}
