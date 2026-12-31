@@ -166,7 +166,7 @@ def validate_sources(data: dict[str, Any], root: Path) -> set[str]:
         if parsed.scheme != "https" or not parsed.netloc:
             raise ProvenanceError(f"{where}.url: only absolute HTTPS URLs are accepted")
         state = item.get("retrieval_status")
-        if state not in RETRIEVAL:
+        if not isinstance(state, str) or state not in RETRIEVAL:
             raise ProvenanceError(f"{where}.retrieval_status: unsupported state")
         if state == "REFERENCE_ONLY":
             if any(field in item for field in ("sha256", "artifact_path", "artifact_commit")):
@@ -206,9 +206,9 @@ def validate_inventory(data: dict[str, Any], source_ids: set[str]) -> list[str]:
         seen.add(ident)
         for field in ("primitive", "role", "notes"):
             _string(item.get(field), f"{where}.{field}")
-        if item.get("guidance") not in GUIDANCE:
+        if not isinstance(item.get("guidance"), str) or item["guidance"] not in GUIDANCE:
             raise ProvenanceError(f"{where}.guidance: unsupported guidance classification")
-        if item.get("status") not in STATUS:
+        if not isinstance(item.get("status"), str) or item["status"] not in STATUS:
             raise ProvenanceError(f"{where}.status: unsupported lifecycle status")
         algorithms = item.get("algorithms")
         if not isinstance(algorithms, list) or not algorithms:
