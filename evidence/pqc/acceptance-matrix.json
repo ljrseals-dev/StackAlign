@@ -2,18 +2,149 @@
   "schema_version": 1,
   "scope": "Repository engineering evidence only; no live-host assessment or government authorization.",
   "requirements": [
-    {"id":"PQC-001","requirement":"Cryptographic provenance signatures","implementation":"scripts/verify_pqc_provenance.py (Ed25519/OpenSSL provider)","evidence":"tests/test_pqc_provenance.py; evidence/pqc/attestations/","verification":"Offline positive and negative signature tests","status":"IMPLEMENTED_TESTS_PENDING_CI","gap":"No production signer or independently governed trust anchor provisioned."},
-    {"id":"PQC-002","requirement":"Signer identity and role authorization","implementation":"Trust-anchor signer_id and roles allow-list","evidence":"evidence/pqc/trust-anchors.json","verification":"Forged signer and unauthorized-role tests","status":"IMPLEMENTED_TESTS_PENDING_CI","gap":"Production identity governance and signer enrollment remain external."},
-    {"id":"PQC-003","requirement":"Trust-anchor rotation and revocation","implementation":"Versioned trust-anchor set and separate revocation list","evidence":"evidence/pqc/trust-anchors.json; evidence/pqc/revocations.json","verification":"Anchor substitution and revoked-key tests","status":"IMPLEMENTED_TESTS_PENDING_CI","gap":"Operational dual-control publication and historical rollover evidence are not configured."},
-    {"id":"PQC-004","requirement":"Timestamp and expiry validation","implementation":"RFC 3339 UTC validation against explicit verification time","evidence":"scripts/verify_pqc_provenance.py","verification":"Expired and not-yet-valid attestation tests","status":"IMPLEMENTED_TESTS_PENDING_CI","gap":"Trusted timestamp authority integration is not configured."},
-    {"id":"PQC-005","requirement":"Artifact integrity and pinned source/build references","implementation":"SHA-256 plus full immutable commit references","evidence":"scripts/verify_pqc_provenance.py","verification":"Artifact tampering and pinned-reference tests","status":"IMPLEMENTED_TESTS_PENDING_CI","gap":"Integrity does not establish publisher authenticity or build reproducibility."},
-    {"id":"GOV-001","requirement":"NIST standards alignment","implementation":"Policy crosswalk and source register","evidence":"docs/GOVERNMENT-ACCEPTANCE.md; evidence/pqc/source-register.json","verification":"Authority and applicability review","status":"DOCUMENTED_NOT_ASSESSED","gap":"System-specific control mapping and assessor validation required."},
-    {"id":"GOV-002","requirement":"FIPS-validated cryptographic module","implementation":"No module validation claimed","evidence":"docs/GOVERNMENT-ACCEPTANCE.md","verification":"CMVP certificate and exact module/version/configuration review","status":"NOT_ESTABLISHED","gap":"No FIPS 140 validation evidence for StackAlign."},
-    {"id":"GOV-003","requirement":"CNSA 2.0 applicability","implementation":"NSS applicability gate documented","evidence":"docs/PQC-MIGRATION-PLAN.md","verification":"NSA profile and NSS owner review","status":"NOT_ASSESSED","gap":"No NSS deployment or NSA approval established."},
-    {"id":"GOV-004","requirement":"FedRAMP authorization","implementation":"No authorization claimed","evidence":"docs/GOVERNMENT-ACCEPTANCE.md","verification":"Applicable FedRAMP assessment and authorization package","status":"NOT_ESTABLISHED","gap":"No FedRAMP authorization."},
-    {"id":"GOV-005","requirement":"FISMA requirements","implementation":"Applicability and agency RMF responsibilities documented","evidence":"docs/GOVERNMENT-ACCEPTANCE.md","verification":"Agency system categorization, controls, assessment, and AO decision","status":"NOT_ASSESSED","gap":"No federal system boundary or agency assessment supplied."},
-    {"id":"GOV-006","requirement":"CMMC applicability","implementation":"Contractor/CUI applicability gate documented","evidence":"docs/GOVERNMENT-ACCEPTANCE.md","verification":"Contract scope and authorized CMMC assessment","status":"NOT_ASSESSED","gap":"No CMMC assessment or certification supplied."},
-    {"id":"GOV-007","requirement":"Agency authorization to operate","implementation":"ATO remains an agency decision","evidence":"docs/GOVERNMENT-ACCEPTANCE.md","verification":"Authorizing Official signed authorization decision","status":"NOT_ESTABLISHED","gap":"No agency ATO."},
-    {"id":"OPS-001","requirement":"Read-only migration and backup preservation","implementation":"No host migration or backup code changes in this follow-up","evidence":"PR diff and backup regression tests","verification":"Exact-head CI plus independent diff review","status":"PENDING_CI","gap":"CI and reviewer evidence must be recorded for final head."}
+    {
+      "id": "PQC-001",
+      "requirement": "Cryptographic provenance signatures",
+      "implementation": "scripts/verify_pqc_provenance.py (Ed25519/OpenSSL provider)",
+      "evidence": "tests/test_pqc_provenance.py; evidence/pqc/attestations/",
+      "verification": "Offline positive and negative signature tests",
+      "status": "IMPLEMENTED",
+      "gap": "No production signer or independently governed trust anchor provisioned."
+    },
+    {
+      "id": "PQC-002",
+      "requirement": "Signer identity and role authorization",
+      "implementation": "Trust-anchor signer_id and roles allow-list",
+      "evidence": "evidence/pqc/trust-anchors.json",
+      "verification": "Forged signer and unauthorized-role tests",
+      "status": "IMPLEMENTED",
+      "gap": "Production identity governance and signer enrollment remain external."
+    },
+    {
+      "id": "PQC-003",
+      "requirement": "Trust-anchor rotation and revocation",
+      "implementation": "Versioned trust-anchor set and separate revocation list",
+      "evidence": "evidence/pqc/trust-anchors.json; evidence/pqc/revocations.json",
+      "verification": "Anchor substitution and revoked-key tests",
+      "status": "IMPLEMENTED",
+      "gap": "Operational dual-control publication and historical rollover evidence are not configured."
+    },
+    {
+      "id": "PQC-004",
+      "requirement": "Timestamp and expiry validation",
+      "implementation": "RFC 3339 UTC validation against explicit verification time",
+      "evidence": "scripts/verify_pqc_provenance.py",
+      "verification": "Expired and not-yet-valid attestation tests",
+      "status": "IMPLEMENTED",
+      "gap": "Trusted timestamp authority integration is not configured."
+    },
+    {
+      "id": "PQC-005",
+      "requirement": "Artifact integrity and pinned source/build references",
+      "implementation": "SHA-256 plus full immutable commit references",
+      "evidence": "scripts/verify_pqc_provenance.py",
+      "verification": "Artifact tampering and pinned-reference tests",
+      "status": "IMPLEMENTED",
+      "gap": "Integrity does not establish publisher authenticity or build reproducibility."
+    },
+    {
+      "id": "GOV-001",
+      "requirement": "NIST standards alignment",
+      "implementation": "Policy crosswalk and source register",
+      "evidence": "docs/GOVERNMENT-ACCEPTANCE.md; evidence/pqc/source-register.json",
+      "verification": "Authority and applicability review",
+      "status": "DOCUMENTED_NOT_ASSESSED",
+      "gap": "System-specific control mapping and assessor validation required."
+    },
+    {
+      "id": "GOV-002",
+      "requirement": "FIPS-validated cryptographic module",
+      "implementation": "No module validation claimed",
+      "evidence": "docs/GOVERNMENT-ACCEPTANCE.md",
+      "verification": "CMVP certificate and exact module/version/configuration review",
+      "status": "NOT_ESTABLISHED",
+      "gap": "No FIPS 140 validation evidence for StackAlign."
+    },
+    {
+      "id": "GOV-003",
+      "requirement": "CNSA 2.0 applicability",
+      "implementation": "NSS applicability gate documented",
+      "evidence": "docs/PQC-MIGRATION-PLAN.md",
+      "verification": "NSA profile and NSS owner review",
+      "status": "NOT_ASSESSED",
+      "gap": "No NSS deployment or NSA approval established."
+    },
+    {
+      "id": "GOV-004",
+      "requirement": "FedRAMP authorization",
+      "implementation": "No authorization claimed",
+      "evidence": "docs/GOVERNMENT-ACCEPTANCE.md",
+      "verification": "Applicable FedRAMP assessment and authorization package",
+      "status": "NOT_ESTABLISHED",
+      "gap": "No FedRAMP authorization."
+    },
+    {
+      "id": "GOV-005",
+      "requirement": "FISMA requirements",
+      "implementation": "Applicability and agency RMF responsibilities documented",
+      "evidence": "docs/GOVERNMENT-ACCEPTANCE.md",
+      "verification": "Agency system categorization, controls, assessment, and AO decision",
+      "status": "NOT_ASSESSED",
+      "gap": "No federal system boundary or agency assessment supplied."
+    },
+    {
+      "id": "GOV-006",
+      "requirement": "CMMC applicability",
+      "implementation": "Contractor/CUI applicability gate documented",
+      "evidence": "docs/GOVERNMENT-ACCEPTANCE.md",
+      "verification": "Contract scope and authorized CMMC assessment",
+      "status": "NOT_ASSESSED",
+      "gap": "No CMMC assessment or certification supplied."
+    },
+    {
+      "id": "GOV-007",
+      "requirement": "Agency authorization to operate",
+      "implementation": "ATO remains an agency decision",
+      "evidence": "docs/GOVERNMENT-ACCEPTANCE.md",
+      "verification": "Authorizing Official signed authorization decision",
+      "status": "NOT_ESTABLISHED",
+      "gap": "No agency ATO."
+    },
+    {
+      "id": "OPS-001",
+      "requirement": "Read-only migration and backup preservation",
+      "implementation": "No host migration or backup code changes in this follow-up",
+      "evidence": "PR diff and backup regression tests",
+      "verification": "Exact-head CI plus independent diff review",
+      "status": "IMPLEMENTED",
+      "gap": "Backup code and behavior unchanged; CI regression evidence is linked from the PR. No physical-host recovery test has been performed."
+    },
+    {
+      "id": "GOV-008",
+      "requirement": "FAR 52.204-21 applicability for FCI",
+      "implementation": "Contract applicability and FCI scope gate documented",
+      "evidence": "docs/GOVERNMENT-ACCEPTANCE.md; evidence/pqc/source-register.json",
+      "verification": "Review actual solicitation/contract, covered contractor system boundary, and clause revision",
+      "status": "DOCUMENTED_NOT_ASSESSED",
+      "gap": "No government contract or FCI system boundary supplied."
+    },
+    {
+      "id": "GOV-009",
+      "requirement": "DFARS 252.204-7012 and DFARS 204.7304 applicability",
+      "implementation": "Covered defense information, assessment clause, and cloud-provider applicability gates documented",
+      "evidence": "docs/GOVERNMENT-ACCEPTANCE.md; evidence/pqc/source-register.json",
+      "verification": "Contracting officer/DoD contract review against current clause text and exceptions",
+      "status": "DOCUMENTED_NOT_ASSESSED",
+      "gap": "No DoD contract, covered defense information scope, or contracting officer determination supplied."
+    },
+    {
+      "id": "GOV-010",
+      "requirement": "NIST SP 800-171 Rev. 3 and SP 800-171A Rev. 3 CUI controls",
+      "implementation": "Applicability and assessment boundary documented",
+      "evidence": "docs/GOVERNMENT-ACCEPTANCE.md; evidence/pqc/source-register.json",
+      "verification": "Scope system components handling CUI and perform applicable assessment under contract",
+      "status": "NOT_ASSESSED",
+      "gap": "No CUI boundary, SSP, assessment results, or DoD assessment supplied."
+    }
   ]
 }
