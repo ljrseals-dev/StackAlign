@@ -343,6 +343,8 @@ def verify_attestation(attestation_path: Path, root: Path, anchors_path: Path,
         raise InsufficientEvidence("independently governed trust-anchor file is missing")
     if not revocations_path.exists():
         raise InsufficientEvidence("trust-anchor revocation evidence is missing")
+    anchors_path = _safe_path(root, anchors_path.relative_to(root).as_posix(), "trust_anchors_path")
+    revocations_path = _safe_path(root, revocations_path.relative_to(root).as_posix(), "revocations_path")
     anchor_data = _load(anchors_path, ANCHOR_TOP_KEYS)
     if type(anchor_data.get("schema_version")) is not int or anchor_data["schema_version"] != 1:
         raise VerificationFailure("unsupported trust-anchor schema_version")
@@ -422,14 +424,18 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--revocations", default="evidence/pqc/revocations.json")
     parser.add_argument("--now", help="fixed RFC 3339 verification time for reproducible reports")
     parser.add_argument("--report", help="write machine-readable verification report to this path")
-    parser.add_argument("--verify", action="store_true", help="require a signed attestation")
+    parser.add_argument("--verify", action="store_true", help="require a signed attestation (default behavior)")
+    parser.add_argument("--inventory-only", action="store_true", help="validate inventory metadata without claiming authenticity")
     args = parser.parse_args(argv)
     try:
         root = Path(args.root).resolve(strict=True)
         source_ids = validate_sources(_load(_safe_path(root, args.sources), TOP_SOURCES), root)
         records = validate_inventory(_load(_safe_path(root, args.inventory), TOP_INVENTORY), source_ids)
         print(f"pqc inventory: VALID ({len(records)} records; {len(source_ids)} sources)")
-        if args.verify or args.attestation:
+        if args.inventory_only:
+            print("AUTHENTICITY: INSUFFICIENT_EVIDENCE (inventory-only validation does not authenticate publishers)")
+            return 0
+        if args.verify or args.attestation or not args.inventory_only:
             if not args.attestation:
                 raise InsufficientEvidence("signed attestation was not supplied")
             fixed_now = _timestamp(args.now, "--now") if args.now else None
