@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "evaluated_commit": "721d86936278b92eac9c34aee3ef26982f1a48c1",
+  "capabilities": [
+    {
+      "id": "config-parser",
+      "name": "Fail-closed configuration parser",
+      "status": "IMPLEMENTED",
+      "sources": [
+        {
+          "path": "lib/config.sh",
+          "commit_sha": "721d86936278b92eac9c34aee3ef26982f1a48c1"
+        }
+      ],
+      "verifications": []
+    },
+    {
+      "id": "atomic-config-write",
+      "name": "Atomic configuration persistence primitive",
+      "status": "IMPLEMENTED",
+      "sources": [
+        {
+          "path": "lib/config.sh",
+          "commit_sha": "721d86936278b92eac9c34aee3ef26982f1a48c1"
+        }
+      ],
+      "verifications": []
+    },
+    {
+      "id": "backup-restore",
+      "name": "MariaDB backup and restore lifecycle",
+      "status": "INSUFFICIENT_EVIDENCE",
+      "sources": [
+        {
+          "path": "lib/backup.sh",
+          "commit_sha": "721d86936278b92eac9c34aee3ef26982f1a48c1"
+        }
+      ],
+      "verifications": []
+    },
+    {
+      "id": "multi-tenant-isolation",
+      "name": "Two-live-tenant isolation",
+      "status": "BLOCKED",
+      "sources": [
+        {
+          "path": "docs/ISOLATION.md",
+          "commit_sha": "721d86936278b92eac9c34aee3ef26982f1a48c1"
+        }
+      ],
+      "verifications": [],
+      "blocker": "No two-live-tenant adversarial host verification is recorded; shared-hosting apply must remain disabled."
+    },
+    {
+      "id": "tls-lifecycle",
+      "name": "Certificate issuance and renewal lifecycle",
+      "status": "INSUFFICIENT_EVIDENCE",
+      "sources": [
+        {
+          "path": "docs/TLS-CLIENTS.md",
+          "commit_sha": "721d86936278b92eac9c34aee3ef26982f1a48c1"
+        }
+      ],
+      "verifications": []
+    }
+  ]
+}
