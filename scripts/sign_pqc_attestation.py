@@ -58,7 +58,7 @@ def _private_key(root: Path, value: str) -> bytes:
         mode = stat.S_IMODE(info.st_mode)
         if not stat.S_ISREG(info.st_mode) or mode & 0o077:
             raise ProvenanceError("private key must be a regular file with owner-only permissions (0600 or stricter)")
-        if info.st_uid != os.geteuid():
+        if hasattr(os, "geteuid") and info.st_uid != os.geteuid():
             raise ProvenanceError("private key must be owned by the invoking user")
         if info.st_size > 1024 * 1024:
             raise ProvenanceError("private key file exceeds the 1 MiB size limit")
