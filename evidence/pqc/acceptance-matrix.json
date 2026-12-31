@@ -48,6 +48,15 @@
       "gap": "Integrity does not establish publisher authenticity or build reproducibility."
     },
     {
+      "id": "PQC-006",
+      "requirement": "Strict parsing and pinned key material during verification/signing",
+      "implementation": "Duplicate-key and non-standard JSON rejection; one-time no-follow key reads; same trust-anchor public-key byte snapshot used for fingerprint and signature checks; bounded key input",
+      "evidence": "scripts/verify_pqc_provenance.py; scripts/sign_pqc_attestation.py; tests/test_pqc_provenance.py; docs/CRYPTOGRAPHIC-PROVENANCE.md",
+      "verification": "Adversarial parser, symlink, key permission, size-bound, signing and verification tests",
+      "status": "IMPLEMENTED",
+      "gap": "Software key-file custody only; no HSM integration or independent review of residual platform-specific filesystem race behavior."
+    },
+    {
       "id": "GOV-001",
       "requirement": "NIST standards alignment",
       "implementation": "Policy crosswalk and source register",
