@@ -20,6 +20,8 @@ from scripts.verify_pqc_provenance import (
     InsufficientEvidence, ProvenanceError, VerificationFailure,
     _canonical_payload, _load, validate_inventory, validate_sources, verify_attestation,
 )
+from scripts.sign_pqc_attestation import main as sign_attestation
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -132,11 +134,12 @@ class PqcProvenanceTests(unittest.TestCase):
 class SignedAttestationTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
+        self.key_temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)
         (self.root / "evidence/pqc/attestations").mkdir(parents=True)
         (self.root / "evidence/pqc").mkdir(exist_ok=True)
         (self.root / "artifact.bin").write_bytes(b"immutable release artifact")
-        self.private = self.root / "private.pem"
+        self.private = Path(self.key_temp.name) / "private.pem"
         self.public = self.root / "evidence/pqc/attestations/test-public.pem"
         subprocess.run(["openssl", "genpkey", "-algorithm", "ED25519", "-out", str(self.private)],
                        check=True, capture_output=True)
@@ -154,6 +157,7 @@ class SignedAttestationTests(unittest.TestCase):
         self._write_attestation()
 
     def tearDown(self):
+        self.key_temp.cleanup()
         self.temp.cleanup()
 
     def _write_anchor(self, signer="release-engineering"):
@@ -318,6 +322,61 @@ class SignedAttestationTests(unittest.TestCase):
         })
         with self.assertRaisesRegex(VerificationFailure, "canonical"):
             self._verify()
+
+
+    def test_signer_generates_verifiable_attestation(self):
+        unsigned = load_json(self.att_path)
+        unsigned.pop("signature")
+        input_path = self.root / "unsigned.json"
+        input_path.write_text(json.dumps(unsigned), encoding="utf-8")
+        output = "evidence/pqc/attestations/signed-release.json"
+        result = sign_attestation([
+            "--root", str(self.root), "--input", str(input_path),
+            "--private-key", str(self.private), "--output", output
+        ])
+        self.assertEqual(result, 0)
+        verified = verify_attestation(Path(output), self.root, self.anchors, self.revocations, self.now)
+        self.assertEqual(verified["result"], "VERIFIED")
+
+    def test_signer_refuses_private_key_inside_repository(self):
+        unsigned = load_json(self.att_path)
+        unsigned.pop("signature")
+        input_path = self.root / "unsigned.json"
+        input_path.write_text(json.dumps(unsigned), encoding="utf-8")
+        inside = self.root / "inside-private.pem"
+        inside.write_bytes(self.private.read_bytes())
+        inside.chmod(0o600)
+        result = sign_attestation([
+            "--root", str(self.root), "--input", str(input_path),
+            "--private-key", str(inside), "--output", "evidence/pqc/attestations/inside.json"
+        ])
+        self.assertEqual(result, 2)
+
+    def test_signer_refuses_key_fingerprint_mismatch(self):
+        unsigned = load_json(self.att_path)
+        unsigned.pop("signature")
+        unsigned["key_id"] = "0" * 64
+        input_path = self.root / "unsigned.json"
+        input_path.write_text(json.dumps(unsigned), encoding="utf-8")
+        result = sign_attestation([
+            "--root", str(self.root), "--input", str(input_path),
+            "--private-key", str(self.private), "--output", "evidence/pqc/attestations/wrong-key.json"
+        ])
+        self.assertEqual(result, 2)
+
+    def test_signer_never_overwrites_existing_attestation(self):
+        unsigned = load_json(self.att_path)
+        unsigned.pop("signature")
+        input_path = self.root / "unsigned.json"
+        input_path.write_text(json.dumps(unsigned), encoding="utf-8")
+        args = [
+            "--root", str(self.root), "--input", str(input_path),
+            "--private-key", str(self.private), "--output", "evidence/pqc/attestations/no-overwrite.json"
+        ]
+        self.assertEqual(sign_attestation(args), 0)
+        before = (self.root / args[-1]).read_bytes()
+        self.assertEqual(sign_attestation(args), 2)
+        self.assertEqual((self.root / args[-1]).read_bytes(), before)
 
     def test_missing_attestation_is_insufficient_evidence(self):
         with self.assertRaises(InsufficientEvidence):
