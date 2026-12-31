@@ -39,7 +39,8 @@ def _openssl(*args: str) -> subprocess.CompletedProcess[bytes]:
         raise ProvenanceError(f"OpenSSL signing provider unavailable: {exc}") from exc
 
 
-def _private_key(root: Path, value: str) -> Path:
+def _private_key(root: Path, value: str) -> bytes:
+    """Read the external private key once; later OpenSSL calls use this pinned copy."""
     raw = Path(_string(value, "private_key_path"))
     try:
         path = raw.resolve(strict=True)
@@ -53,12 +54,27 @@ def _private_key(root: Path, value: str) -> Path:
     except OSError as exc:
         raise ProvenanceError(f"cannot safely open private key: {exc.strerror}") from exc
     try:
-        mode = stat.S_IMODE(os.fstat(fd).st_mode)
-        if not stat.S_ISREG(os.fstat(fd).st_mode) or mode & 0o077:
+        info = os.fstat(fd)
+        mode = stat.S_IMODE(info.st_mode)
+        if not stat.S_ISREG(info.st_mode) or mode & 0o077:
             raise ProvenanceError("private key must be a regular file with owner-only permissions (0600 or stricter)")
+        if info.st_uid != os.geteuid():
+            raise ProvenanceError("private key must be owned by the invoking user")
+        if info.st_size > 1024 * 1024:
+            raise ProvenanceError("private key file exceeds the 1 MiB size limit")
+        chunks: list[bytes] = []
+        total = 0
+        while True:
+            chunk = os.read(fd, min(65536, 1024 * 1024 + 1 - total))
+            if not chunk:
+                break
+            total += len(chunk)
+            if total > 1024 * 1024:
+                raise ProvenanceError("private key file exceeds the 1 MiB size limit")
+            chunks.append(chunk)
+        return b"".join(chunks)
     finally:
         os.close(fd)
-    return path
 
 
 def _validate_unsigned(att: dict, root: Path) -> None:
@@ -126,18 +142,21 @@ def main(argv: list[str] | None = None) -> int:
         input_path = Path(args.input).resolve(strict=True)
         att = _load(input_path, ATTESTATION_KEYS - {"signature"})
         _validate_unsigned(att, root)
-        key_path = _private_key(root, args.private_key)
-        derived = _openssl("pkey", "-in", str(key_path), "-pubout", "-outform", "DER")
-        if derived.returncode != 0:
-            raise ProvenanceError("supplied private key is invalid or unsupported")
-        fingerprint = hashlib.sha256(derived.stdout).hexdigest()
-        if fingerprint != att["key_id"]:
-            raise ProvenanceError("private key fingerprint does not match attestation key_id")
+        key_data = _private_key(root, args.private_key)
         target = _output_path(root, args.output)
         payload = _canonical_payload(att)
         with tempfile.TemporaryDirectory(prefix="stackalign-pqc-sign-") as temp:
+            key_path = Path(temp) / "private-key.pem"
+            key_path.write_bytes(key_data)
+            key_path.chmod(0o600)
             payload_path = Path(temp) / "payload.bin"
             signature_path = Path(temp) / "signature.bin"
+            derived = _openssl("pkey", "-in", str(key_path), "-pubout", "-outform", "DER")
+            if derived.returncode != 0:
+                raise ProvenanceError("supplied private key is invalid or unsupported")
+            fingerprint = hashlib.sha256(derived.stdout).hexdigest()
+            if fingerprint != att["key_id"]:
+                raise ProvenanceError("private key fingerprint does not match attestation key_id")
             payload_path.write_bytes(payload)
             result = _openssl("pkeyutl", "-sign", "-inkey", str(key_path),
                               "-rawin", "-in", str(payload_path), "-out", str(signature_path))
