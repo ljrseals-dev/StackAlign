@@ -93,6 +93,54 @@
       "url": "https://dodcio.defense.gov/CMMC/",
       "retrieved_on": "2026-12-30",
       "retrieval_status": "REFERENCE_ONLY"
+    },
+    {
+      "id": "far-52-204-21",
+      "authority": "Federal Acquisition Regulation / Acquisition.gov",
+      "title": "FAR 52.204-21: Basic Safeguarding of Covered Contractor Information Systems",
+      "url": "https://www.acquisition.gov/far/52.204-21",
+      "retrieved_on": "2026-12-30",
+      "retrieval_status": "REFERENCE_ONLY"
+    },
+    {
+      "id": "far-subpart-4-19",
+      "authority": "Federal Acquisition Regulation / Acquisition.gov",
+      "title": "FAR Subpart 4.19: Basic Safeguarding of Covered Contractor Information Systems",
+      "url": "https://www.acquisition.gov/far/subpart-4.19",
+      "retrieved_on": "2026-12-30",
+      "retrieval_status": "REFERENCE_ONLY"
+    },
+    {
+      "id": "dfars-252-204-7012",
+      "authority": "Defense Federal Acquisition Regulation Supplement / Acquisition.gov",
+      "title": "DFARS 252.204-7012: Safeguarding Covered Defense Information and Cyber Incident Reporting",
+      "url": "https://www.acquisition.gov/dfars/252.204-7012-safeguarding-covered-defense-information-and-cyber-incident-reporting.",
+      "retrieved_on": "2026-12-30",
+      "retrieval_status": "REFERENCE_ONLY"
+    },
+    {
+      "id": "dfars-204-7304",
+      "authority": "Defense Federal Acquisition Regulation Supplement / Acquisition.gov",
+      "title": "DFARS 204.7304: Solicitation Provision and Contract Clauses",
+      "url": "https://www.acquisition.gov/dfars/204.7304-solicitation-provision-and-contract-clauses.",
+      "retrieved_on": "2026-12-30",
+      "retrieval_status": "REFERENCE_ONLY"
+    },
+    {
+      "id": "nist-sp-800-171r3",
+      "authority": "National Institute of Standards and Technology",
+      "title": "NIST SP 800-171 Rev. 3: Protecting CUI in Nonfederal Systems and Organizations",
+      "url": "https://csrc.nist.gov/pubs/sp/800/171/r3/final",
+      "retrieved_on": "2026-12-30",
+      "retrieval_status": "REFERENCE_ONLY"
+    },
+    {
+      "id": "nist-sp-800-171ar3",
+      "authority": "National Institute of Standards and Technology",
+      "title": "NIST SP 800-171A Rev. 3: Assessing Security Requirements for CUI",
+      "url": "https://csrc.nist.gov/pubs/sp/800/171/a/r3/final",
+      "retrieved_on": "2026-12-30",
+      "retrieval_status": "REFERENCE_ONLY"
     }
   ]
 }
