@@ -270,7 +270,7 @@ class SignedAttestationTests(unittest.TestCase):
             self._verify()
 
     def test_missing_attestation_is_insufficient_evidence(self):
-        with self.assertRaises(ProvenanceError):
+        with self.assertRaises(InsufficientEvidence):
             verify_attestation(Path("missing.json"), self.root, Path("evidence/pqc/trust-anchors.json"),
                                Path("evidence/pqc/revocations.json"), self.now)
 
