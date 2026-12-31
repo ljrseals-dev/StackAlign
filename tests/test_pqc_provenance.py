@@ -18,7 +18,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from scripts.verify_pqc_provenance import (
     InsufficientEvidence, ProvenanceError, VerificationFailure,
-    _canonical_payload, _load, validate_inventory, validate_sources, verify_attestation,
+    _canonical_payload, _load, _read_regular_file, validate_inventory, validate_sources, verify_attestation,
 )
 from scripts.sign_pqc_attestation import main as sign_attestation
 
@@ -263,6 +263,33 @@ class SignedAttestationTests(unittest.TestCase):
         with self.assertRaisesRegex(ProvenanceError, "symlinked"):
             self._verify()
 
+
+    def test_nonstandard_json_constants_rejected(self):
+        path = ROOT / "tests" / ".pqc-invalid-constant-fixture.json"
+        try:
+            path.write_text('{"schema_version": NaN}', encoding="utf-8")
+            with self.assertRaisesRegex(ProvenanceError, "non-standard JSON"):
+                _load(path, {"schema_version"})
+        finally:
+            path.unlink(missing_ok=True)
+
+    def test_public_key_reader_rejects_symlink(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            target = root / "target.pem"
+            target.write_text("not a key", encoding="utf-8")
+            link = root / "link.pem"
+            link.symlink_to(target)
+            with self.assertRaisesRegex(ProvenanceError, "cannot safely open"):
+                _read_regular_file(link, "test key")
+
+    def test_public_key_reader_enforces_size_limit(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "oversized.pem"
+            path.write_bytes(b"x" * 128)
+            with self.assertRaisesRegex(ProvenanceError, "size limit"):
+                _read_regular_file(path, "test key", max_bytes=64)
+
     def test_duplicate_json_keys_rejected(self):
         self.att_path.write_text('{"schema_version":1,"schema_version":1}', encoding="utf-8")
         with self.assertRaisesRegex(ProvenanceError, "duplicate JSON key"):
@@ -337,6 +364,32 @@ class SignedAttestationTests(unittest.TestCase):
         self.assertEqual(result, 0)
         verified = verify_attestation(Path(output), self.root, self.anchors, self.revocations, self.now)
         self.assertEqual(verified["result"], "VERIFIED")
+
+
+    def test_signer_refuses_group_or_world_readable_private_key(self):
+        unsigned = load_json(self.att_path)
+        unsigned.pop("signature")
+        input_path = self.root / "unsigned.json"
+        input_path.write_text(json.dumps(unsigned), encoding="utf-8")
+        self.private.chmod(0o640)
+        result = sign_attestation([
+            "--root", str(self.root), "--input", str(input_path),
+            "--private-key", str(self.private), "--output", "evidence/pqc/attestations/weak-mode.json"
+        ])
+        self.assertEqual(result, 2)
+
+    def test_signer_refuses_symlinked_private_key(self):
+        unsigned = load_json(self.att_path)
+        unsigned.pop("signature")
+        input_path = self.root / "unsigned.json"
+        input_path.write_text(json.dumps(unsigned), encoding="utf-8")
+        link = Path(self.key_temp.name) / "private-link.pem"
+        link.symlink_to(self.private)
+        result = sign_attestation([
+            "--root", str(self.root), "--input", str(input_path),
+            "--private-key", str(link), "--output", "evidence/pqc/attestations/symlink-key.json"
+        ])
+        self.assertEqual(result, 2)
 
     def test_signer_refuses_private_key_inside_repository(self):
         unsigned = load_json(self.att_path)
