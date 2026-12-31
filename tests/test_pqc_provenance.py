@@ -55,6 +55,24 @@ class PqcProvenanceTests(unittest.TestCase):
         with self.assertRaisesRegex(ProvenanceError, "guidance"):
             validate_inventory(data, self.source_ids)
 
+    def test_malformed_guidance_type_rejected(self):
+        data = copy.deepcopy(self.inventory)
+        data["records"][0]["guidance"] = []
+        with self.assertRaisesRegex(ProvenanceError, "guidance"):
+            validate_inventory(data, self.source_ids)
+
+    def test_malformed_status_type_rejected(self):
+        data = copy.deepcopy(self.inventory)
+        data["records"][0]["status"] = []
+        with self.assertRaisesRegex(ProvenanceError, "status"):
+            validate_inventory(data, self.source_ids)
+
+    def test_malformed_retrieval_state_type_rejected(self):
+        data = copy.deepcopy(self.sources)
+        data["sources"][0]["retrieval_status"] = []
+        with self.assertRaisesRegex(ProvenanceError, "retrieval_status"):
+            validate_sources(data, ROOT)
+
     def test_http_source_url_rejected(self):
         data = copy.deepcopy(self.sources)
         data["sources"][0]["url"] = "http://example.invalid/source"
