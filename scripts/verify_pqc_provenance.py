@@ -299,6 +299,8 @@ def verify_attestation(attestation_path: Path, root: Path, anchors_path: Path,
     if type(att.get("schema_version")) is not int or att["schema_version"] != 1:
         raise VerificationFailure("unsupported attestation schema_version")
     ident = _string(att.get("attestation_id"), "attestation_id")
+    if not IDENT.fullmatch(ident):
+        raise VerificationFailure("attestation_id has invalid syntax")
     signer = _string(att.get("signer_id"), "signer_id")
     key_id = _string(att.get("key_id"), "key_id")
     if not SHA256.fullmatch(key_id):
@@ -323,13 +325,16 @@ def verify_attestation(attestation_path: Path, root: Path, anchors_path: Path,
             raise VerificationFailure(f"{name}.repository must be owner/name")
         if not COMMIT.fullmatch(_string(item.get("commit"), f"{name}.commit")):
             raise VerificationFailure(f"{name}.commit must be a full pinned commit SHA")
-    if not isinstance(att["build"].get("workflow"), str) or not att["build"]["workflow"].startswith(".github/workflows/"):
-        raise VerificationFailure("build.workflow must identify a repository workflow path")
+    workflow_path = _string(att["build"].get("workflow"), "build.workflow")
+    if (not workflow_path.startswith(".github/workflows/") or "\\" in workflow_path
+            or any(part in {"", ".", ".."} for part in workflow_path.split("/"))):
+        raise VerificationFailure("build.workflow must be a canonical repository workflow path")
     if type(att["build"].get("run_id")) is not int or att["build"]["run_id"] <= 0:
         raise VerificationFailure("build.run_id must be a positive integer")
     artifact = att.get("artifact")
     if not isinstance(artifact, dict):
         raise VerificationFailure("artifact reference is required")
+    _object(artifact, "attestation.artifact", {"path", "sha256"})
     artifact_path = _safe_path(root, _string(artifact.get("path"), "artifact.path"))
     digest = _string(artifact.get("sha256"), "artifact.sha256")
     if not SHA256.fullmatch(digest):
