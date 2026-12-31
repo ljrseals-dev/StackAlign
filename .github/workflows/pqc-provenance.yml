@@ -1,0 +1,32 @@
+# Copyright (c) 2026 Lewis James Seals Jr.
+# SPDX-License-Identifier: MIT
+# Author: Lewis James Seals Jr.
+# Repository: https://github.com/ljrseals-dev/StackAlign
+name: pqc-provenance
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: stackalign-pqc-provenance-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  signed-provenance-contract:
+    name: Offline Ed25519 provenance contract
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Verify local toolchain
+        run: |
+          python3 --version
+          openssl version
+      - name: Validate inventory without authenticating it
+        run: python3 -I scripts/verify_pqc_provenance.py --inventory-only
+      - name: Run adversarial provenance tests
+        run: python3 -I tests/test_pqc_provenance.py -v
+      - name: Verify complete repository test suite
+        run: make test

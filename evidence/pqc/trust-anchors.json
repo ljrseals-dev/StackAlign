@@ -1,0 +1,5 @@
+{
+  "schema_version": 1,
+  "governance": "NO_TRUST_ANCHORS_CONFIGURED. Production trust anchors must be provisioned and reviewed out of band by an independently governed authority. This repository does not create or imply government trust roots.",
+  "anchors": []
+}
