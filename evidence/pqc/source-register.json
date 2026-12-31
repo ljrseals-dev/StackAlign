@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "sources": [
+    {
+      "id": "usg-joint-statement-2026-12-30",
+      "authority": "NIST / US Government interagency statement",
+      "title": "USG Follow-Up Joint Statement on Post Quantum Cryptography",
+      "published_on": "2026-12-30",
+      "url": "https://www.nist.gov/news-events/news/2026/12/usg-follow-joint-statement-post-quantum-cryptography",
+      "retrieved_on": "2026-12-30",
+      "retrieval_status": "REFERENCE_ONLY"
+    },
+    {
+      "id": "nist-ir-8547-final",
+      "authority": "National Institute of Standards and Technology",
+      "title": "NIST IR 8547: Transition to Post-Quantum Cryptography Standards",
+      "published_on": "2026-10-27",
+      "url": "https://csrc.nist.gov/pubs/ir/8547/final",
+      "retrieved_on": "2026-12-30",
+      "retrieval_status": "REFERENCE_ONLY"
+    },
+    {
+      "id": "nsa-cnsa-suite",
+      "authority": "National Security Agency",
+      "title": "Commercial National Security Algorithm Suite",
+      "published_on": "2026-09-01",
+      "url": "https://www.nsa.gov/Resources/CNSA-Suite/",
+      "retrieved_on": "2026-12-30",
+      "retrieval_status": "REFERENCE_ONLY"
+    },
+    {
+      "id": "nist-fips-203",
+      "authority": "National Institute of Standards and Technology",
+      "title": "FIPS 203: Module-Lattice-Based Key-Encapsulation Mechanism Standard",
+      "published_on": "2024-08-13",
+      "url": "https://csrc.nist.gov/pubs/fips/203/final",
+      "retrieved_on": "2026-12-30",
+      "retrieval_status": "REFERENCE_ONLY"
+    },
+    {
+      "id": "nist-fips-204",
+      "authority": "National Institute of Standards and Technology",
+      "title": "FIPS 204: Module-Lattice-Based Digital Signature Standard",
+      "published_on": "2024-08-13",
+      "url": "https://csrc.nist.gov/pubs/fips/204/final",
+      "retrieved_on": "2026-12-30",
+      "retrieval_status": "REFERENCE_ONLY"
+    },
+    {
+      "id": "nist-fips-205",
+      "authority": "National Institute of Standards and Technology",
+      "title": "FIPS 205: Stateless Hash-Based Digital Signature Standard",
+      "published_on": "2024-08-13",
+      "url": "https://csrc.nist.gov/pubs/fips/205/final",
+      "retrieved_on": "2026-12-30",
+      "retrieval_status": "REFERENCE_ONLY"
+    }
+  ]
+}
