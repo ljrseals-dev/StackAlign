@@ -64,6 +64,38 @@ sa_config_load "$T/missing.conf" 2>/dev/null
 sa_config_load 2>/dev/null
 { [ $? -ne 0 ] && [ "${#SA_CONF[@]}" -eq 0 ]; } && ok "missing argument rejected" || bad "missing argument rejected"
 
+
+# Input-path trust boundary: no relative, symlinked, non-canonical, or writable config.
+ln -s "$T/good.conf" "$T/good-link.conf"
+sa_config_load "$T/good-link.conf" >/dev/null 2>&1
+[ "$?" -ne 0 ] && ok "loader refuses final-component symlink" || bad "loader refuses final-component symlink"
+ln -s "$T" "$T/linkdir"
+sa_config_load "$T/linkdir/good.conf" >/dev/null 2>&1
+[ "$?" -ne 0 ] && ok "loader refuses symlinked parent" || bad "loader refuses symlinked parent"
+mkdir "$T/unsafe-config-dir"
+chmod 0777 "$T/unsafe-config-dir"
+cp "$T/good.conf" "$T/unsafe-config-dir/config.conf"
+sa_config_load "$T/unsafe-config-dir/config.conf" >/dev/null 2>&1
+rc=$?
+chmod 0700 "$T/unsafe-config-dir"
+[ "$rc" -ne 0 ] && ok "loader refuses group/world-writable parent directory" || bad "loader refuses group/world-writable parent directory"
+sa_config_load "$T/../$(basename "$T")/good.conf" >/dev/null 2>&1
+[ "$?" -ne 0 ] && ok "loader refuses non-canonical path traversal" || bad "loader refuses non-canonical path traversal"
+chmod 0666 "$T/good.conf"
+sa_config_load "$T/good.conf" >/dev/null 2>&1
+rc=$?
+chmod 0600 "$T/good.conf"
+[ "$rc" -ne 0 ] && ok "loader refuses group/world-writable configuration" || bad "loader refuses group/world-writable configuration"
+sa_config_load "$T/good.conf" >/dev/null 2>&1
+[ "$?" -eq 0 ] && ok "loader accepts owner-controlled private configuration" || bad "loader accepts owner-controlled private configuration"
+
+if [ "${EUID:-1}" -eq 0 ] && command -v chown >/dev/null 2>&1; then
+  cp "$T/good.conf" "$T/untrusted-owner.conf"
+  chown 65534:65534 "$T/untrusted-owner.conf"
+  sa_config_load "$T/untrusted-owner.conf" >/dev/null 2>&1
+  [ "$?" -ne 0 ] && ok "root refuses non-root-owned configuration" || bad "root refuses non-root-owned configuration"
+fi
+
 # Atomic persistence primitive: schema validation remains the caller's job.
 # New files are private, existing metadata is preserved, and unsafe targets fail closed.
 newcfg="$T/new.conf"
@@ -93,13 +125,53 @@ rc=$?
 rmdir "$lock"
 { [ "$rc" -eq 75 ] && [ "$(cat "$newcfg")" = preserved ]; } && ok "atomic writer refuses concurrent/stale lock without changing target" || bad "atomic writer refuses concurrent/stale lock without changing target"
 
-# A scoped fake cat fails deterministically while staging; the old target must survive.
-mkdir "$T/failbin"
-printf '#!/bin/sh\nexit 1\n' > "$T/failbin/cat"
-chmod 0700 "$T/failbin/cat"
-PATH="$T/failbin:$PATH" sa_config_write_atomic "$newcfg" </dev/null >/dev/null 2>&1
+# File-size limit forces the fixed system cat to fail during staging; the old target must survive.
+( ulimit -f 0; printf 'staged content\n' | sa_config_write_atomic "$newcfg" ) >/dev/null 2>&1
 rc=$?
 { [ "$rc" -ne 0 ] && [ "$(cat "$newcfg")" = preserved ]; } && ok "atomic writer keeps old file after staged write failure" || bad "atomic writer keeps old file after staged write failure"
 [ -z "$(find "$T" -maxdepth 1 -name '.new.conf.stackalign.*' -print -quit)" ] && ok "atomic writer cleans staged files" || bad "atomic writer cleans staged files"
+
+
+# Writer refuses symlinked or unsafe parent directories.
+mkdir "$T/unsafe-parent"
+chmod 0777 "$T/unsafe-parent"
+printf 'unsafe\n' | sa_config_write_atomic "$T/unsafe-parent/new.conf" >/dev/null 2>&1
+rc=$?
+chmod 0700 "$T/unsafe-parent"
+[ "$rc" -ne 0 ] && ok "atomic writer refuses group/world-writable parent" || bad "atomic writer refuses group/world-writable parent"
+printf 'unsafe\n' | sa_config_write_atomic "$T/linkdir/new.conf" >/dev/null 2>&1
+[ "$?" -ne 0 ] && ok "atomic writer refuses symlinked parent path" || bad "atomic writer refuses symlinked parent path"
+
+# Deterministic non-cooperating replacement during staging must not overwrite the replacement.
+# Use a FIFO to pause the writer in its read phase after same-directory staging exists.
+race_replacement="$T/race-replacement"
+printf 'concurrent replacement\n' > "$race_replacement"
+old_inode=$(/usr/bin/stat -c '%d:%i' "$newcfg")
+replacement_inode=$(/usr/bin/stat -c '%d:%i' "$race_replacement")
+[ "$old_inode" != "$replacement_inode" ] || { bad "race fixture uses a distinct replacement inode"; }
+(
+  for ((i=0; i<500; i++)); do
+    staged=$(/usr/bin/find "$T" -maxdepth 1 -type f -name '.new.conf.stackalign.*' -print -quit)
+    if [ -n "$staged" ]; then
+      /usr/bin/mv -fT -- "$race_replacement" "$newcfg"
+      : > "$T/race-ready"
+      exit 0
+    fi
+    /usr/bin/sleep 0.01
+  done
+  exit 1
+) &
+racer=$!
+sa_config_write_atomic "$newcfg" < <(
+  for ((i=0; i<500; i++)); do
+    [ -e "$T/race-ready" ] && break
+    /usr/bin/sleep 0.01
+  done
+  printf 'writer content\n'
+) >/dev/null 2>&1
+rc=$?
+wait "$racer"
+race_rc=$?
+{ [ "$race_rc" -eq 0 ] && [ "$rc" -ne 0 ] && [ "$(/usr/bin/cat "$newcfg")" = "concurrent replacement" ]; } && ok "atomic writer detects target replacement during staging" || bad "atomic writer detects target replacement during staging"
 
 echo "passed=$pass failed=$fail"; [ "$fail" -eq 0 ]
