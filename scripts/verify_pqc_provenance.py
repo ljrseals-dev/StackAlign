@@ -444,8 +444,8 @@ def main(argv: list[str] | None = None) -> int:
                 raise InsufficientEvidence("signed attestation was not supplied")
             fixed_now = _timestamp(args.now, "--now") if args.now else None
             report = verify_attestation(Path(args.attestation), root,
-                                        _safe_path(root, args.trust_anchors),
-                                        _safe_path(root, args.revocations), fixed_now)
+                                        root / args.trust_anchors,
+                                        root / args.revocations, fixed_now)
             output = json.dumps(report, sort_keys=True, indent=2) + "\n"
             if args.report:
                 target = _safe_path(root, args.report) if (root / args.report).exists() else root / args.report
