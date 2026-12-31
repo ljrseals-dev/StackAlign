@@ -58,6 +58,10 @@ class VerificationFailure(ProvenanceError):
     """Supplied evidence is present but fails verification."""
 
 
+def _reject_constant(value: str) -> None:
+    raise ProvenanceError(f"non-standard JSON numeric constant is forbidden: {value}")
+
+
 def _unique_pairs(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     result: dict[str, Any] = {}
     for key, value in pairs:
@@ -118,7 +122,7 @@ def _load(path: Path, allowed: set[str]) -> dict[str, Any]:
         with os.fdopen(fd, "r", encoding="utf-8") as stream:
             fd = -1
             try:
-                value = json.load(stream, object_pairs_hook=_unique_pairs)
+                value = json.load(stream, object_pairs_hook=_unique_pairs, parse_constant=_reject_constant)
             except (json.JSONDecodeError, UnicodeDecodeError) as exc:
                 raise ProvenanceError(f"invalid JSON in {path}: {exc}") from exc
     finally:
@@ -265,17 +269,52 @@ def _openssl(*args: str, timeout: int = 10) -> subprocess.CompletedProcess[bytes
         raise InsufficientEvidence(f"OpenSSL Ed25519 verification provider unavailable: {exc}") from exc
 
 
-def _public_key_fingerprint(key_path: Path) -> str:
-    result = _openssl("pkey", "-pubin", "-in", str(key_path), "-pubout", "-outform", "DER")
+def _read_regular_file(path: Path, label: str, max_bytes: int = 65536) -> bytes:
+    """Read one regular file through a no-follow descriptor, with a strict size bound."""
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+    try:
+        fd = os.open(path, flags)
+    except OSError as exc:
+        raise ProvenanceError(f"cannot safely open {label}: {exc.strerror}") from exc
+    try:
+        info = os.fstat(fd)
+        if not stat.S_ISREG(info.st_mode):
+            raise ProvenanceError(f"{label} must be a regular file")
+        if info.st_size > max_bytes:
+            raise ProvenanceError(f"{label} exceeds the {max_bytes}-byte size limit")
+        chunks: list[bytes] = []
+        total = 0
+        while True:
+            chunk = os.read(fd, min(65536, max_bytes + 1 - total))
+            if not chunk:
+                break
+            total += len(chunk)
+            if total > max_bytes:
+                raise ProvenanceError(f"{label} exceeds the {max_bytes}-byte size limit")
+            chunks.append(chunk)
+        return b"".join(chunks)
+    finally:
+        os.close(fd)
+
+
+def _public_key_fingerprint(key_data: bytes) -> str:
+    with tempfile.TemporaryDirectory(prefix="stackalign-pqc-key-") as temp:
+        key_path = Path(temp) / "trust-anchor.pem"
+        key_path.write_bytes(key_data)
+        key_path.chmod(0o600)
+        result = _openssl("pkey", "-pubin", "-in", str(key_path), "-pubout", "-outform", "DER")
     if result.returncode != 0:
         raise VerificationFailure("trust-anchor public key is invalid or unsupported by OpenSSL")
     return hashlib.sha256(result.stdout).hexdigest()
 
 
-def _verify_ed25519(key_path: Path, payload: bytes, signature: bytes) -> None:
+def _verify_ed25519(key_data: bytes, payload: bytes, signature: bytes) -> None:
     with tempfile.TemporaryDirectory(prefix="stackalign-pqc-") as temp:
+        key_path = Path(temp) / "trust-anchor.pem"
         data_path = Path(temp) / "payload.bin"
         sig_path = Path(temp) / "signature.bin"
+        key_path.write_bytes(key_data)
+        key_path.chmod(0o600)
         data_path.write_bytes(payload)
         sig_path.write_bytes(signature)
         result = _openssl("pkeyutl", "-verify", "-pubin", "-inkey", str(key_path),
@@ -377,7 +416,8 @@ def verify_attestation(attestation_path: Path, root: Path, anchors_path: Path,
     if evaluated < _timestamp(anchor.get("valid_from"), "anchor.valid_from") or evaluated >= _timestamp(anchor.get("valid_until"), "anchor.valid_until"):
         raise VerificationFailure("trust anchor is outside its validity interval")
     key_path = _safe_path(root, _string(anchor.get("public_key_path"), "anchor.public_key_path"), "public_key_path")
-    if _public_key_fingerprint(key_path) != key_id:
+    key_data = _read_regular_file(key_path, "trust-anchor public key")
+    if _public_key_fingerprint(key_data) != key_id:
         raise VerificationFailure("trust-anchor key fingerprint does not match key_id")
 
     revocations = _load(revocations_path, REVOCATION_TOP_KEYS)
@@ -393,7 +433,7 @@ def verify_attestation(attestation_path: Path, root: Path, anchors_path: Path,
             _string(item.get("reason"), "revocation.reason")
             if revoked_at <= evaluated:
                 raise VerificationFailure("signing trust anchor is revoked")
-    _verify_ed25519(key_path, _canonical_payload(att), signature)
+    _verify_ed25519(key_data, _canonical_payload(att), signature)
     return {
         "schema_version": 1,
         "result": "VERIFIED",
