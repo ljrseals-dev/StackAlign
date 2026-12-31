@@ -287,6 +287,9 @@ def _verify_ed25519(key_path: Path, payload: bytes, signature: bytes) -> None:
 def verify_attestation(attestation_path: Path, root: Path, anchors_path: Path,
                        revocations_path: Path, now: datetime | None = None) -> dict[str, Any]:
     root = root.resolve(strict=True)
+    raw_attestation = root / attestation_path
+    if not raw_attestation.exists():
+        raise InsufficientEvidence("signed attestation is missing")
     att_path = _safe_path(root, attestation_path.as_posix(), "attestation_path")
     att = _load(att_path, ATTESTATION_KEYS)
     if type(att.get("schema_version")) is not int or att["schema_version"] != 1:
@@ -308,8 +311,10 @@ def verify_attestation(attestation_path: Path, root: Path, anchors_path: Path,
         raise VerificationFailure("attestation is not valid at the verification time")
     for name in ("source", "build"):
         item = att.get(name)
+        allowed = {"repository", "commit"} if name == "source" else {"repository", "commit", "workflow", "run_id"}
         if not isinstance(item, dict):
             raise VerificationFailure(f"{name} reference is required")
+        _object(item, f"attestation.{name}", allowed)
         if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", _string(item.get("repository"), f"{name}.repository")):
             raise VerificationFailure(f"{name}.repository must be owner/name")
         if not COMMIT.fullmatch(_string(item.get("commit"), f"{name}.commit")):
@@ -334,6 +339,10 @@ def verify_attestation(attestation_path: Path, root: Path, anchors_path: Path,
     if not signature:
         raise VerificationFailure("signature must not be empty")
 
+    if not anchors_path.exists():
+        raise InsufficientEvidence("independently governed trust-anchor file is missing")
+    if not revocations_path.exists():
+        raise InsufficientEvidence("trust-anchor revocation evidence is missing")
     anchor_data = _load(anchors_path, ANCHOR_TOP_KEYS)
     if type(anchor_data.get("schema_version")) is not int or anchor_data["schema_version"] != 1:
         raise VerificationFailure("unsupported trust-anchor schema_version")
