@@ -9,8 +9,12 @@
       "role": "digital-signature",
       "guidance": "IMMEDIATE_MITIGATION",
       "status": "OWNER_REVIEW_REQUIRED",
-      "algorithms": ["DSA"],
-      "source_ids": ["usg-joint-statement-2026-12-30"],
+      "algorithms": [
+        "DSA"
+      ],
+      "source_ids": [
+        "usg-joint-statement-2026-12-30"
+      ],
       "notes": "Government statement identifies DSA among the most vulnerable and calls for immediate mitigation. No StackAlign live deployment has been inventoried."
     },
     {
@@ -19,8 +23,14 @@
       "role": "key-establishment",
       "guidance": "IMMEDIATE_MITIGATION",
       "status": "OWNER_REVIEW_REQUIRED",
-      "algorithms": ["IKE groups 22", "IKE groups 23", "IKE groups 24"],
-      "source_ids": ["usg-joint-statement-2026-12-30"],
+      "algorithms": [
+        "IKE groups 22",
+        "IKE groups 23",
+        "IKE groups 24"
+      ],
+      "source_ids": [
+        "usg-joint-statement-2026-12-30"
+      ],
       "notes": "Only the named deprecated groups are enumerated here; do not generalize this finding to every DH group."
     },
     {
@@ -29,8 +39,13 @@
       "role": "application-cryptography",
       "guidance": "IMMEDIATE_MITIGATION",
       "status": "OWNER_REVIEW_REQUIRED",
-      "algorithms": ["BN254", "BLS12-381"],
-      "source_ids": ["usg-joint-statement-2026-12-30"],
+      "algorithms": [
+        "BN254",
+        "BLS12-381"
+      ],
+      "source_ids": [
+        "usg-joint-statement-2026-12-30"
+      ],
       "notes": "Representative pairing curves for inventory scoping, not proof of a deployed use or demonstrated break. ZK/proof-system replacement is protocol-specific and is not a drop-in ML-KEM substitution."
     },
     {
@@ -39,8 +54,15 @@
       "role": "signature-and-key-establishment",
       "guidance": "ACCELERATED_MIGRATION",
       "status": "OWNER_REVIEW_REQUIRED",
-      "algorithms": ["P-256", "secp256r1", "prime256v1"],
-      "source_ids": ["usg-joint-statement-2026-12-30", "nist-ir-8547-final"],
+      "algorithms": [
+        "P-256",
+        "secp256r1",
+        "prime256v1"
+      ],
+      "source_ids": [
+        "usg-joint-statement-2026-12-30",
+        "nist-ir-8547-final"
+      ],
       "notes": "Explicitly named in the government statement. Migration priority is not a claim of a demonstrated practical break."
     },
     {
@@ -49,8 +71,13 @@
       "role": "digital-signature",
       "guidance": "ACCELERATED_MIGRATION",
       "status": "OWNER_REVIEW_REQUIRED",
-      "algorithms": ["Ed25519"],
-      "source_ids": ["usg-joint-statement-2026-12-30", "nist-ir-8547-final"],
+      "algorithms": [
+        "Ed25519"
+      ],
+      "source_ids": [
+        "usg-joint-statement-2026-12-30",
+        "nist-ir-8547-final"
+      ],
       "notes": "Explicitly named in the government statement."
     },
     {
@@ -59,8 +86,13 @@
       "role": "key-establishment",
       "guidance": "REQUIRES_SCOPE_MAPPING",
       "status": "OWNER_REVIEW_REQUIRED",
-      "algorithms": ["X25519"],
-      "source_ids": ["usg-joint-statement-2026-12-30", "nist-ir-8547-final"],
+      "algorithms": [
+        "X25519"
+      ],
+      "source_ids": [
+        "usg-joint-statement-2026-12-30",
+        "nist-ir-8547-final"
+      ],
       "notes": "Included for discovery and expert mapping; the joint statement does not name X25519 explicitly. Determine applicability from authoritative protocol-specific guidance."
     },
     {
@@ -69,8 +101,13 @@
       "role": "signature-and-key-establishment",
       "guidance": "REQUIRES_SCOPE_MAPPING",
       "status": "OWNER_REVIEW_REQUIRED",
-      "algorithms": ["secp256k1"],
-      "source_ids": ["usg-joint-statement-2026-12-30", "nist-ir-8547-final"],
+      "algorithms": [
+        "secp256k1"
+      ],
+      "source_ids": [
+        "usg-joint-statement-2026-12-30",
+        "nist-ir-8547-final"
+      ],
       "notes": "Included for discovery and expert mapping; do not claim a direct government determination for Bitcoin or any specific deployment without the controlling guidance."
     },
     {
@@ -79,8 +116,14 @@
       "role": "signature-and-key-establishment",
       "guidance": "QUANTUM_VULNERABLE_TRANSITION",
       "status": "OWNER_REVIEW_REQUIRED",
-      "algorithms": ["RSA-2048", "RSA-3072", "RSA-4096"],
-      "source_ids": ["nist-ir-8547-final"],
+      "algorithms": [
+        "RSA-2048",
+        "RSA-3072",
+        "RSA-4096"
+      ],
+      "source_ids": [
+        "nist-ir-8547-final"
+      ],
       "notes": "RSA is not quantum-safe. Include it in the NIST transition inventory; this record does not claim a current classical practical break."
     },
     {
@@ -89,8 +132,14 @@
       "role": "bulk-encryption",
       "guidance": "CATEGORY_AND_CONTEXT_REVIEW",
       "status": "OWNER_REVIEW_REQUIRED",
-      "algorithms": ["AES-128", "AES-192", "AES-256"],
-      "source_ids": ["nist-ir-8547-final"],
+      "algorithms": [
+        "AES-128",
+        "AES-192",
+        "AES-256"
+      ],
+      "source_ids": [
+        "nist-ir-8547-final"
+      ],
       "notes": "Assess security category and key management. Do not treat the absence of an immediate public-key migration directive as blanket immunity."
     },
     {
@@ -99,9 +148,62 @@
       "role": "hashing-and-integrity",
       "guidance": "CATEGORY_AND_CONTEXT_REVIEW",
       "status": "OWNER_REVIEW_REQUIRED",
-      "algorithms": ["SHA-256", "SHA-384", "SHA-512"],
-      "source_ids": ["nist-ir-8547-final"],
+      "algorithms": [
+        "SHA-256",
+        "SHA-384",
+        "SHA-512"
+      ],
+      "source_ids": [
+        "nist-ir-8547-final"
+      ],
       "notes": "Assess collision/preimage requirements and construction. Hash integrity is not source authenticity."
+    },
+    {
+      "id": "ml-kem",
+      "primitive": "module-lattice-key-encapsulation",
+      "role": "key-establishment",
+      "guidance": "NOT_CLASSIFIED",
+      "status": "OWNER_REVIEW_REQUIRED",
+      "algorithms": [
+        "ML-KEM-512",
+        "ML-KEM-768",
+        "ML-KEM-1024"
+      ],
+      "source_ids": [
+        "nist-fips-203"
+      ],
+      "notes": "NIST FIPS 203 standardized post-quantum key-encapsulation mechanism and candidate migration target. This record does not assert deployment or approval for any specific system; select parameters and protocol profiles under applicable NIST/NSA/agency guidance."
+    },
+    {
+      "id": "ml-dsa",
+      "primitive": "module-lattice-digital-signature",
+      "role": "digital-signature",
+      "guidance": "NOT_CLASSIFIED",
+      "status": "OWNER_REVIEW_REQUIRED",
+      "algorithms": [
+        "ML-DSA-44",
+        "ML-DSA-65",
+        "ML-DSA-87"
+      ],
+      "source_ids": [
+        "nist-fips-204"
+      ],
+      "notes": "NIST FIPS 204 standardized post-quantum digital-signature scheme and candidate migration target. This record does not assert deployment or approval for any specific system; assess certificate, protocol, firmware, and package-signing compatibility."
+    },
+    {
+      "id": "slh-dsa",
+      "primitive": "stateless-hash-based-digital-signature",
+      "role": "digital-signature",
+      "guidance": "NOT_CLASSIFIED",
+      "status": "OWNER_REVIEW_REQUIRED",
+      "algorithms": [
+        "SLH-DSA-SHA2",
+        "SLH-DSA-SHAKE"
+      ],
+      "source_ids": [
+        "nist-fips-205"
+      ],
+      "notes": "NIST FIPS 205 standardized stateless hash-based post-quantum digital-signature scheme and candidate migration target. Parameter sets and implementation profiles require system-specific compatibility and policy review."
     }
   ]
 }
