@@ -5,11 +5,11 @@
     {
       "id": "PQC-001",
       "requirement": "Cryptographic provenance signatures",
-      "implementation": "scripts/verify_pqc_provenance.py (Ed25519/OpenSSL provider)",
-      "evidence": "tests/test_pqc_provenance.py; evidence/pqc/attestations/",
+      "implementation": "scripts/sign_pqc_attestation.py and scripts/verify_pqc_provenance.py (Ed25519/OpenSSL provider)",
+      "evidence": "tests/test_pqc_provenance.py; docs/CRYPTOGRAPHIC-PROVENANCE.md; evidence/pqc/attestations/",
       "verification": "Offline positive and negative signature tests",
       "status": "IMPLEMENTED",
-      "gap": "No production signer or independently governed trust anchor provisioned."
+      "gap": "No production signer or independently governed trust anchor provisioned; no signed production release attestation."
     },
     {
       "id": "PQC-002",
