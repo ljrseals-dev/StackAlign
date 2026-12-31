@@ -36,7 +36,7 @@ class PqcProvenanceTests(unittest.TestCase):
         self.source_ids = validate_sources(self.sources, ROOT)
 
     def test_checked_in_inventory_and_sources_validate(self):
-        self.assertEqual(len(validate_inventory(self.inventory, self.source_ids)), 10)
+        self.assertEqual(len(validate_inventory(self.inventory, self.source_ids)), 13)
 
     def test_unknown_source_reference_rejected(self):
         data = copy.deepcopy(self.inventory)
