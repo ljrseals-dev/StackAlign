@@ -301,6 +301,24 @@ class SignedAttestationTests(unittest.TestCase):
         second = self._verify()
         self.assertEqual(json.dumps(first, sort_keys=True), json.dumps(second, sort_keys=True))
 
+
+    def test_unknown_artifact_fields_rejected(self):
+        self._write_attestation(artifact={
+            "path": "artifact.bin",
+            "sha256": hashlib.sha256((self.root / "artifact.bin").read_bytes()).hexdigest(),
+            "publisher_claim": "unreviewed"
+        })
+        with self.assertRaisesRegex(ProvenanceError, "unknown key"):
+            self._verify()
+
+    def test_noncanonical_build_workflow_path_rejected(self):
+        self._write_attestation(build={
+            "repository": "ljrseals-dev/StackAlign", "commit": "b" * 40,
+            "workflow": ".github/workflows/../../attacker.yml", "run_id": 123456
+        })
+        with self.assertRaisesRegex(VerificationFailure, "canonical"):
+            self._verify()
+
     def test_missing_attestation_is_insufficient_evidence(self):
         with self.assertRaises(InsufficientEvidence):
             verify_attestation(Path("missing.json"), self.root, Path("evidence/pqc/trust-anchors.json"),
