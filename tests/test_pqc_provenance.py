@@ -269,6 +269,38 @@ class SignedAttestationTests(unittest.TestCase):
         with self.assertRaisesRegex(ProvenanceError, "canonical"):
             self._verify()
 
+
+    def test_unauthorized_role_rejected(self):
+        self._write_attestation(role="release-signing")
+        with self.assertRaisesRegex(VerificationFailure, "does not authorize"):
+            self._verify()
+
+    def test_trust_anchor_rotation_accepts_new_key(self):
+        old_key_id = self.key_id
+        new_private = self.root / "rotated-private.pem"
+        subprocess.run(["openssl", "genpkey", "-algorithm", "ED25519", "-out", str(new_private)],
+                       check=True, capture_output=True)
+        subprocess.run(["openssl", "pkey", "-in", str(new_private), "-pubout", "-out", str(self.public)],
+                       check=True, capture_output=True)
+        der = subprocess.run(["openssl", "pkey", "-pubin", "-in", str(self.public),
+                              "-pubout", "-outform", "DER"], check=True, capture_output=True).stdout
+        self.key_id = hashlib.sha256(der).hexdigest()
+        self.private = new_private
+        self._write_anchor()
+        self._write_attestation()
+        self.assertNotEqual(old_key_id, self.key_id)
+        self.assertEqual(self._verify()["result"], "VERIFIED")
+
+    def test_malformed_json_rejected(self):
+        self.att_path.write_text('{"schema_version":', encoding="utf-8")
+        with self.assertRaisesRegex(ProvenanceError, "invalid JSON"):
+            self._verify()
+
+    def test_fixed_time_report_is_reproducible(self):
+        first = self._verify()
+        second = self._verify()
+        self.assertEqual(json.dumps(first, sort_keys=True), json.dumps(second, sort_keys=True))
+
     def test_missing_attestation_is_insufficient_evidence(self):
         with self.assertRaises(InsufficientEvidence):
             verify_attestation(Path("missing.json"), self.root, Path("evidence/pqc/trust-anchors.json"),
